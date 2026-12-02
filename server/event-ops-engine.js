@@ -118,7 +118,7 @@ export function operationalSummary(w,ctx,nowLocal,procurement=null){
  const readiness=ctx.slots.map(s=>{
   const tasks=active.filter(t=>t.mealId===s.id), recipes=Object.entries(ctx.plan?.cards||{}).filter(([,r])=>r.slot===s.id).map(([id])=>id);
   const items=procurement?procurement.items.filter(i=>i.recipeIds.some(id=>recipes.includes(id))):[];
-  return {mealId:s.id,taskCount:tasks.length,done:tasks.filter(t=>t.status==='done').length,remainingProducts:procurement?items.filter(i=>i.remaining>0).length:null,uncheckedEquipment:[...new Set(tasks.flatMap(t=>t.resources))].filter(id=>w.equipment.find(e=>e.id===id)?.status!=='available').length,coverageUnknown:!tasks.length||!recipes.length||!procurement};
+  return {mealId:s.id,taskCount:tasks.length,done:tasks.filter(t=>t.status==='done').length,remainingProducts:procurement?items.filter(i=>i.remaining>0).length:null,uncheckedEquipment:[...new Set(tasks.flatMap(t=>t.resources))].filter(id=>w.equipment.find(e=>e.id===id)?.status!=='available').length,coverageUnknown:!tasks.length||!recipes.length||!procurement||tasks.some(t=>t.hiddenDependencies||t.hiddenResources)};
  });
  const taskMap=new Map(w.tasks.map(t=>[t.id,t]));
  for(const t of timed)for(const id of t.dependsOn){const p=taskMap.get(id);if(p?.day&&p.end&&p.day+'T'+p.end>t.day+'T'+t.start)warnings.push({type:'dependency-time',a:id,b:t.id});}

@@ -1,4 +1,4 @@
-name: Event OS isolated import checks
+name: Event OS release checks
 on:
   push:
     branches: [feature/event-os]
@@ -6,29 +6,74 @@ on:
 permissions:
   contents: read
 jobs:
-  import:
+  core:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python3 tests/test_event_import.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Python importer
+        run: python3 tests/test_event_import.py
+      - name: Dependency-free engines and static contracts
+        run: node --test tests/event-hub-projection.test.mjs tests/event-menu-engine.test.mjs tests/event-shopping-engine.test.mjs tests/event-finance-engine.test.mjs tests/event-ops-engine.test.mjs tests/event-delivery-engine.test.mjs tests/event-os-security.test.mjs
+      - name: Syntax check all active JavaScript
+        run: find api server public -maxdepth 1 -name '*.js' -print0 | xargs -0 -n1 node --check
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install locked dependencies
+        run: |
+          set -o pipefail
+          npm ci 2>&1 | tee npm-install.log
+      - name: Full API and database suite
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee integration.log
+      - name: Build and source checks
+        run: |
+          set -o pipefail
+          npm run check 2>&1 | tee build.log
+      - name: Production dependency audit
+        run: |
+          set -o pipefail
+          npm audit --omit=dev 2>&1 | tee audit.log
+      - name: Preserve diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: event-os-integration-diagnostics
+          path: |
+            npm-install.log
+            integration.log
+            build.log
+            audit.log
+          if-no-files-found: ignore
+  browser:
+    runs-on: ubuntu-latest
+    env:
+      TROJAN_BROWSER: chromium
+      TROJAN_SCREENSHOTS: /tmp/trojan-qa
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: node --test tests/event-os-import.test.mjs
-      - run: node --test tests/event-hub-projection.test.mjs
-      - run: node --experimental-test-module-mocks --test tests/event-hub-api.test.mjs
-      - run: npm run check
-      - run: node --test tests/event-menu-engine.test.mjs tests/event-menu-sql.test.mjs
-      - run: node --test tests/event-shopping-engine.test.mjs tests/event-shopping-sql.test.mjs
-      - run: node --experimental-test-module-mocks --test tests/event-shopping-api.test.mjs
-      - run: node --test tests/event-finance-engine.test.mjs tests/event-finance-sql.test.mjs
-      - run: node --experimental-test-module-mocks --test tests/event-finance-api.test.mjs
-      - run: node --test tests/event-ops-engine.test.mjs tests/event-ops-sql.test.mjs
-      - run: node --experimental-test-module-mocks --test tests/event-ops-api.test.mjs
-      - run: node --test tests/event-delivery-engine.test.mjs tests/event-delivery-sql.test.mjs
-      - run: node --experimental-test-module-mocks --test tests/event-delivery-api.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: event-os-browser-screens
+          path: /tmp/trojan-qa
+          if-no-files-found: ignore

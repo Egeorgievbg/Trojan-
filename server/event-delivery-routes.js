@@ -28,9 +28,13 @@ async function decisions(db,a){
  const homes=a.role==='admin'?await db`SELECT id,title FROM households WHERE archived_at IS NULL ORDER BY title`:[];
  return {rows:rows.map(r=>projectDecision(r,a)).filter(Boolean),homes,sourceCount:a.role==='admin'?decisionSources(s?.payload).length:null,imported:rows.filter(r=>r.source_key).length};
 }
+async function reportState(db){
+ const [r]=await db`SELECT ps.revision,ps.active_version_id::text AS version,md5(jsonb_build_object('households',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.id),'[]'::jsonb) FROM households x),'members',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.id),'[]'::jsonb) FROM members x),'surveys',(SELECT coalesce(jsonb_agg(jsonb_build_array(x.household_id,x.revision,x.submitted_revision,x.submitted) ORDER BY x.household_id),'[]'::jsonb) FROM t27_surveys x),'supplies',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.id),'[]'::jsonb) FROM t27_event_supply_entries x),'claims',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.product_id),'[]'::jsonb) FROM t27_event_shopping_claims x),'acceptances',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.household_id,x.contribution_id),'[]'::jsonb) FROM t27_contribution_acceptances x),'mappings',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.household_id,x.contribution_id),'[]'::jsonb) FROM t27_event_contribution_mappings x),'finance_state',(SELECT to_jsonb(x) FROM t27_event_finance_state x WHERE id=1),'finance_entries',(SELECT coalesce(jsonb_agg(to_jsonb(x) ORDER BY x.id),'[]'::jsonb) FROM t27_event_finance_entries x),'ops',(SELECT to_jsonb(x) FROM t27_event_ops_state x WHERE id=1))::text) AS fingerprint FROM t27_event_plan_state ps WHERE ps.id=1`;
+ if(!r)err(503,'Липсва план.');return r;
+}
 async function reports(db,a,kind){
  if(!exportKinds.includes(kind))err(400,'Невалиден отчет.');
- const first=await state(db);
+ const first=await reportState(db);
  const need=kind==='summary'?exportKinds:[kind];
  const uses=(...ks)=>ks.some(k=>need.includes(k));
  const [hub,shop,ops,finance]=await Promise.all([
@@ -39,10 +43,11 @@ async function reports(db,a,kind){
  uses('timeline','equipment','tasks','program','settlement')?handleOperations(db,a.role+'/ops-center',{},a):null,
  uses('budget','settlement')?handleFinance(db,a.role+'/finance-center',{},a):null
  ]);
- const last=await state(db);
- if(first.revision!==last.revision||shop&&shop.revision!==last.revision||ops&&ops.planRevision!==last.revision)err(409,'Менюто е променено по време на отчета. Повтори.');
+ const last=await reportState(db);
+ if(first.fingerprint!==last.fingerprint||first.revision!==last.revision||shop&&shop.revision!==last.revision||ops&&ops.planRevision!==last.revision)err(409,'Организационните данни са променени по време на отчета. Повтори.');
  const generatedAt=new Date().toISOString();
- const rows=[['TROJAN 2027',kind],['Генериран UTC',generatedAt],['Версия на плана',last.version??'Няма активен план'],['Ревизия на менюто',last.revision],['Ревизия на задачите',ops?.revision??''],['Ревизия на финансовата политика',finance?.revision??''],['Обхват',a.role==='admin'?'Организатор':'Семейство и общи данни'],['Бележка','Отделните регистри се четат последователно/паралелно; отчетът не е заключен финансов финал.'],[],...reportRows(kind,{hub,shop,ops,finance,role:a.role})];
+ const rows=[['TROJAN 2027',kind],['Генериран UTC',generatedAt],['Версия на плана',last.version??'Няма активен план'],['Ревизия на менюто',last.revision],['Ревизия на задачите',ops?.revision??''],['Ревизия на финансовата политика',finance?.revision??''],['Обхват',a.role==='admin'?'Организатор':'Семейство и общи данни'],['Бележка','Проверена съгласуваност на регистрите преди и след четене; отчетът не е заключен финансов финал.'],[],...reportRows(kind,{hub,shop,ops,finance,role:a.role})];
+ if(shop?.calculation)rows.push([],['Обща прогноза оставащи покупки EUR',shop.calculation.remainingEstimateEUR],['Общо действителни покупки евроцентове',shop.calculation.actualCents],['Бележка','Сборът на отделно закръглените прогнозни редове може да се различава от общата сума.']);
  return {kind,generatedAt,version:last.version,rows,csv:toCSV(rows)};
 }
 export async function handleDelivery(db,path,b,a){

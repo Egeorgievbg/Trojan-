@@ -64,3 +64,7 @@ Task 07 follow-up: 30 pure assertions passed, including assigned-task acceptance
 In-app inbox, private decision workflow, shared context chat and thirteen role-scoped CSV/print reports implemented. 25 pure assertions passed. No external delivery, production migration or deployment. CI still failed with inaccessible logs. Gate 08 unaccepted. Next: Task 09 integrated QA, security, data reconciliation and isolated preview.
 
 Task 08 follow-up: 43 pure assertions passed, including all report types and quantity/cents preservation. Badge refresh and exact contribution acceptance scope added. Release gate unchanged pending integration checks.
+
+## Task 09 integration checkpoint
+
+PostgreSQL 17: migrations 001–010 applied twice in a temporary namespace containing only synthetic data on an existing non-production branch. Explicit rollback marker verified; namespace absent afterward. Additional eight read-query checks exercised actual shopping, finance, operations, inbox, decisions and group-chat SQL. No production changes. Python importer 13/13 on files verified by Git blob SHA. Private operational records are admin-only until explicit review; menu proposal retries now carry stable request IDs and failed edits remain mounted. Export consistency uses before/after fingerprints across mutable registers (not serializable). CI reorganized into independent core, integration and browser jobs; previous job logs 404, root cause not proven. Production remains NO-GO pending actual full API/browser run and fixture-only preview.
