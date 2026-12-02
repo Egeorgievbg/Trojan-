@@ -36,3 +36,7 @@ Branch `feature/event-os` created from `main` commit `a461c581dc250a77aa934cb90b
 ## Next deliverable: import model
 
 Inspect the actual workbook locally; document sheet-to-entity mapping, distinguish inputs from formulas, normalize ingredients and recipe variants, validate meal coverage and reconcile purchase/budget totals. Implement schema and a private-input dry-run importer with synthetic fixtures and unit tests. Do not commit the workbook or generated real-data payload. Report evidence, unresolved discrepancies and the next task.
+
+## Checkpoint — Task 03
+
+Gate 01 accepted (5%). Gates 02 (15%) and 03 (10%) have implementation commits but remain unaccepted: actual workbook dry-run and 13 Python checks passed, 14 private member bindings verified, 12 direct projection assertions and two projection test bodies passed. Read-only production aggregate SQL returned expected counts; no staging schema present. Neon refused a new QA branch with HTTP 422 (branch limit); existing branches were not confirmed as fixture-only. GitHub Actions reported zero runs, so SQL integration, full Node suite and browser tests remain pending. No production writes, merge or deployment. See docs/event-os-family-hub.md. Next: Task 04 menu/recipe versioning, controlled activation, numeric batch/portion model, authorized proposals, and completion of the blocked integration gates before claiming 45% total.
