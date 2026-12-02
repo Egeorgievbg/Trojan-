@@ -4,6 +4,7 @@ import { handleEventMenu } from './event-menu-routes.js';
 import { handleShopping } from './event-shopping-routes.js';
 import { handleFinance } from './event-finance-routes.js';
 import { handleOperations } from './event-ops-routes.js';
+import { handleDelivery } from './event-delivery-routes.js';
 import { handleCommunications, notifyOrganizerOfSubmission } from './communications.js';
 import { answerEventQuestion } from './ai-assistant.js';
 import { isDeepStrictEqual } from 'node:util';
@@ -260,6 +261,7 @@ const methods = {
   'guest/leave': 'POST', 'guest/photo': 'GET', 'dish-photo': 'GET',
   'guest/event-hub': 'GET', 'admin/event-hub': 'GET',
   'guest/menu-requests':'GET','guest/menu-propose':'POST',
+  'guest/inbox':'GET','guest/inbox-preferences':'POST','guest/inbox-read':'POST','guest/decisions':'GET','guest/decision-save':'POST','guest/group-chat':'GET','guest/group-send':'POST','guest/event-export':'POST','admin/inbox':'GET','admin/inbox-preferences':'POST','admin/inbox-read':'POST','admin/decisions':'GET','admin/decision-save':'POST','admin/group-chat':'GET','admin/group-send':'POST','admin/event-export':'POST','admin/decision-import':'POST',
   'guest/ops-center':'GET','guest/ops-change':'POST','admin/ops-center':'GET','admin/ops-change':'POST',
   'guest/finance-center':'GET','guest/finance-add':'POST','guest/finance-resolve':'POST',
   'admin/finance-center':'GET','admin/finance-add':'POST','admin/finance-resolve':'POST','admin/finance-policy':'POST',
@@ -316,6 +318,7 @@ export async function handleV2(req, res, path, db, dependencies) {
     if (!id) return json(res, 401, { message: 'Отвори отново личния семеен линк от Viber.' });
     if (path === 'guest/photo') return servePhoto(db, res, id, 'household');
     if (communicationPaths.has(path.slice('guest/'.length))) return handleCommunications(req,res,path,db,{role:'guest',householdId:id,json});
+    if (["guest/inbox","guest/inbox-preferences","guest/inbox-read","guest/decisions","guest/decision-save","guest/group-chat","guest/group-send","guest/event-export"].includes(path)) { res.setHeader('Cache-Control','private, no-store'); return json(res,200,await handleDelivery(db,path,body,{role:'guest',householdId:id})); }
     if (['guest/ops-center','guest/ops-change'].includes(path)) { res.setHeader('Cache-Control','private, no-store'); return json(res,200,await handleOperations(db,path,body,{role:'guest',householdId:id})); }
     if (['guest/finance-center','guest/finance-add','guest/finance-resolve'].includes(path)) { res.setHeader('Cache-Control','private, no-store'); return json(res,200,await handleFinance(db,path,body,{role:'guest',householdId:id})); }
     if (['guest/shopping-center','guest/supply-add','guest/supply-void','guest/shopping-claim'].includes(path)) { res.setHeader('Cache-Control','private, no-store'); return json(res,200,await handleShopping(db,path,body,{role:'guest',householdId:id})); }
@@ -343,6 +346,7 @@ export async function handleV2(req, res, path, db, dependencies) {
   if (!organizer) return json(res, 401, { message: 'Само организаторът има достъп.' });
   if (adminCommunicationPaths.has(path.slice('admin/'.length))) return handleCommunications(req,res,path,db,{role:'admin',actor:String(organizer.email||''),json});
 
+  if (["admin/inbox","admin/inbox-preferences","admin/inbox-read","admin/decisions","admin/decision-save","admin/group-chat","admin/group-send","admin/event-export","admin/decision-import"].includes(path)) { res.setHeader('Cache-Control','private, no-store'); return json(res,200,await handleDelivery(db,path,body,{role:'admin',email:String(organizer.email)})); }
   if (['admin/ops-center','admin/ops-change'].includes(path)) { res.setHeader('Cache-Control','private, no-store'); return json(res,200,await handleOperations(db,path,body,{role:'admin',email:String(organizer.email)})); }
   if (['admin/finance-center','admin/finance-add','admin/finance-resolve','admin/finance-policy'].includes(path)) { res.setHeader('Cache-Control','private, no-store'); return json(res,200,await handleFinance(db,path,body,{role:'admin',email:String(organizer.email)})); }
   if (['admin/shopping-center','admin/supply-add','admin/supply-void','admin/shopping-claim','admin/contribution-map'].includes(path)) { res.setHeader('Cache-Control','private, no-store'); return json(res,200,await handleShopping(db,path,body,{role:'admin',email:String(organizer.email)})); }
