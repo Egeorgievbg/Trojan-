@@ -53,9 +53,10 @@ export async function handleEventMenu(db,path,body,query,actor){
   const v=await version(db,query?.id),warnings=[];let calculated=null;
   try{calculated=validateActivation(v.payload,MEALS,await members(db));}catch(e){if(!e.status||e.status>=500)throw e;warnings.push(e.message);}
   const activeMembers=await members(db).catch(e=>{if(e.status===409)return [];throw e;});
-  return {id:v.id,plan:projectPlan(v.payload,MEALS,activeMembers),calculated,warnings,coverageReviewRequired:true};
+  return {id:v.id,plan:projectPlan(v.payload,MEALS,activeMembers,{organizer:true}),calculated,warnings,coverageReviewRequired:true};
  }
  if(path==='guest/menu-propose'){
+  if(body.operation?.kind==='publish-recipe')err(403,'Само организаторът публикува прегледани инструкции.');
   if(!uuid(body.requestId))err(400,'Липсва идентификатор на предложението.');
   const [prior]=await db`SELECT household_id,base_revision,operation FROM t27_event_change_requests WHERE id=${body.requestId}::uuid`;
   if(prior){if(prior.household_id!==actor.householdId||prior.base_revision!==body.revision||!isDeepStrictEqual(prior.operation,normalizeOperation(body.operation)))err(409,'Идентификаторът вече е използван.');return {ok:true,id:body.requestId,replayed:true};}
@@ -80,6 +81,7 @@ export async function handleEventMenu(db,path,body,query,actor){
   if(!uuid(body.id)||body.decision!=='accept')err(400,'Невалидно решение.');
   const [r]=await db`SELECT r.operation,r.base_revision FROM t27_event_change_requests r JOIN households h ON h.id=r.household_id WHERE r.id=${body.id}::uuid AND r.status='pending' AND h.archived_at IS NULL`;
   if(!r||r.base_revision!==current.revision||!current.payload)err(409,'Предложението е остаряло или вече обработено.');
+  if(r.operation?.kind==='publish-recipe')err(403,'Публикуването изисква пряка организаторска редакция.');
   const p=applyOperation(current.payload,r.operation,MEALS,newId());validateActivation(p,MEALS,await members(db));
   return transition(db,current,await stage(db,p),actor.email,'accept',body.id);
  }

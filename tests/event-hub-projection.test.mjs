@@ -78,3 +78,18 @@ test('missing plan, invalid status, ambiguous binding and invalid quantities fai
   assert.equal(projectPlan({...payload,ingredients:[{recipe_id:rid,product_id:pid,quantity:-1}]},slots).shopping[0].grossQuantity,0);
   assert.equal(projectPlan({...payload,summary:{total_eur:'bad'}},slots).estimatedBudgetEUR,null);
 });
+test('live binding review suppresses stale or transferred personal coverage and source recipe details',()=>{
+ const p={...payload,member_binding_households:{x:'home-a',y:'home-b'},member_references:{x:{name:'Own',child:false,meals:['31-snack']},y:{name:'Other',child:false,meals:['31-snack']}}};
+ const current={id:'member-a',name:'Own',child:false,householdId:'home-a',final:true,attending:true,meals:['31-snack']};
+ const checked=m=>projectPlan(p,slots,[m],{verifyBindings:true});
+ assert.equal(checked(current).ownCoverage[0].meals[0].description,'Own meal');
+ for(const m of [{...current,final:false},{...current,householdId:'home-b'},{...current,meals:[]},{...current,name:'Changed'},{...current,attending:false}])assert.equal(checked(m).ownCoverage[0].meals.length,0);
+ assert.equal(checked({...current,final:false}).coverageReviewRequired,true);
+ assert.equal(checked(current).recipes[0].sourceReview,undefined);
+ assert.equal(projectPlan(p,slots,[],{organizer:true}).recipes[0].sourceReview.instructions,'PRIVATE-INSTRUCTIONS');
+ const shared=JSON.parse(JSON.stringify(p));shared.cards[rid].reviewed=true;shared.cards[rid].public_instructions='Shared cooking steps';shared.cards[rid].public_yield='4 portions';
+ const view=projectPlan(shared,slots);
+ assert.equal(view.recipes[0].instructions,'Shared cooking steps');
+ assert.equal(view.recipes[0].yield,'4 portions');
+ assert.doesNotMatch(JSON.stringify(view),/PRIVATE-/);
+});

@@ -35,11 +35,15 @@ export function calculatePlan(p){
  return {shopping,baseEUR:money(cents(baseMicros)),totalEUR:money(cents((baseMicros*(den+reserve)+den/2n)/den))};
 }
 export function normalizeOperation(input){
- const op=obj(input);if(!id(op.recipeId)||!['scale','quantity','remove','copy'].includes(op.kind))fail('Невалидна промяна.');
+ const op=obj(input);if(!id(op.recipeId)||!['scale','quantity','remove','copy','publish-recipe'].includes(op.kind))fail('Невалидна промяна.');
  const r={kind:op.kind,recipeId:op.recipeId};
  if(op.kind==='scale'){if(!int(op.percent,1,1000))fail('Мащабът трябва да е 1–1000%.');r.percent=op.percent;}
  if(op.kind==='quantity'){if(!id(op.productId)||!positive(op.quantity))fail('Невалидно количество.');r.productId=op.productId;r.quantity=op.quantity;}
  if(op.kind==='copy'){if(typeof op.slot!=='string'||op.slot.length>32)fail('Невалидно хранене.');r.slot=op.slot;}
+ if(op.kind==='publish-recipe'){
+  if(op.shareReviewed!==true||typeof op.instructions!=='string'||!op.instructions.trim()||op.instructions.trim().length>2000||typeof op.yield!=='string'||op.yield.trim().length>250)fail('Прегледай и попълни инструкциите за общо публикуване.');
+  r.instructions=op.instructions.trim();r.yield=op.yield.trim();r.shareReviewed=true;
+ }
  return r;
 }
 export function applyOperation(payload,input,slots,newId){
@@ -47,7 +51,9 @@ export function applyOperation(payload,input,slots,newId){
  calculatePlan(p);
  if(!own(p.cards,op.recipeId))fail('Рецептата липсва.');
  const card=p.cards[op.recipeId],allowed=new Set(slots.map(s=>s.id));
- if(op.kind==='quantity'){
+ if(op.kind==='publish-recipe'){
+  card.public_instructions=op.instructions;card.public_yield=op.yield;card.reviewed=true;
+ }else if(op.kind==='quantity'){
   const line=p.ingredients.find(l=>l.recipe_id===op.recipeId&&l.product_id===op.productId);
   if(!line)fail('Съставката липсва.');line.quantity=op.quantity;
  }else if(op.kind==='scale'){
@@ -62,7 +68,7 @@ export function applyOperation(payload,input,slots,newId){
   p.cards[newId]={...card,slot:op.slot,reviewed:false};
   p.ingredients.push(...p.ingredients.filter(l=>l.recipe_id===op.recipeId).map(l=>({...l,recipe_id:newId})));
  }
- if(op.kind!=='remove')p.cards[op.kind==='copy'?newId:op.recipeId].reviewed=false;
+ if(!['remove','publish-recipe'].includes(op.kind))p.cards[op.kind==='copy'?newId:op.recipeId].reviewed=false;
  for(const slot of allowed)if(!Object.values(p.cards).some(r=>r.slot===slot))fail('Хранене не може да остане без рецепта.');
  p.coverage_review_required=true;
  const c=calculatePlan(p);p.summary={...p.summary,cards:Object.keys(p.cards).length,ingredients:p.ingredients.length,base_eur:c.baseEUR,total_eur:c.totalEUR};

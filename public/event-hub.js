@@ -1,5 +1,5 @@
 import { escapeHtml as e, partyApi, partyInstance } from './party-ui.js';
-import {recipeEditor,menuManagement,menuAction} from './event-menu-editor.js';
+import {recipeEditor,recipeReview,menuManagement,menuAction} from './event-menu-editor.js';
 import {shoppingView,shoppingAction} from './event-shopping.js';
 import {financeView,financeAction} from './event-finance.js';
 import {opsView,opsAction} from './event-ops.js';
@@ -40,7 +40,7 @@ export function mountEventHub({app,onHome,role='guest'}) {
           return '<article class="event-hub-meal"><h3>'+e(m.title)+'</h3><p>'+e(planMeal?.time||'Час за уточнение')+' · '+e(m.confirmed)+' заявени · '+e(m.children)+' деца</p>'+(tab==='menu'&&food.length?lines(food.map(r=>e(r.title))):'')+'</article>';
         }).join('')+(tab==='program'?notice('Празничните занимания и редакциите на програмата предстоят.'):notice('Редакции на рецептите: отвори Рецепти.')+menuManagement(menuMeta,preview,role,p)));
     }
-    if(tab==='recipes')return card('Рецептурник',p?notice('Съставките са за цялата планирана рецепта. Мащабирането закръгля нагоре до цяла мерна единица. Индивидуалните режими изискват проверка.')+p.recipes.map(r=>'<details><summary>'+e(r.title)+'</summary>'+lines(r.ingredients.map(i=>e(i.title)+' · '+e(qty(i.quantity,i.unit))))+recipeEditor(r,data.meals,role,data.revision)+'</details>').join(''):notice(empty));
+    if(tab==='recipes')return card('Рецептурник',p?notice('Съставките са за цялата планирана рецепта. Мащабирането закръгля нагоре до цяла мерна единица. Индивидуалните режими изискват проверка.')+p.recipes.map(r=>'<details><summary>'+e(r.title)+'</summary>'+lines(r.ingredients.map(i=>e(i.title)+' · '+e(qty(i.quantity,i.unit))))+recipeReview(r,role)+recipeEditor(r,data.meals,role,data.revision)+'</details>').join(''):notice(empty));
     if(['shopping','contributions','inventory'].includes(tab))return card(modules.find(([id])=>id===tab)[1],shoppingView(shopData,role,tab,shopFilter));
     if(opsTabs.includes(tab)&&tab!=='family')return card(modules.find(([id])=>id===tab)[1],opsView(opsData,role,tab,opsFilter));
     if(tab==='budget')return card('Бюджет и разплащане',financeView(financeData,role));
@@ -52,7 +52,7 @@ export function mountEventHub({app,onHome,role='guest'}) {
     if(!instance.alive())return;
     const body=loading?'<p role="status">Зарежда се…</p>':error?'<p role="alert">'+e(error.message)+'</p><button data-hub-action="reload" type="button">Опитай отново</button>'+ (error.status===401?'<a class="event-hub-link" href="'+(role==='admin'?'/api/auth/google':'/#survey')+'">'+(role==='admin'?'Вход с Google':'Към семейния вход')+'</a>':''):view();
     app.innerHTML='<main class="event-hub"><header class="event-hub-top"><a href="/">ТРОЯН · 2027</a><a href="'+surveyUrl+'">'+(role==='admin'?'Организатор':'Анкета')+'</a></header><section class="event-hub-hero"><p>31.12.2026 – 03.01.2027</p><h1 tabindex="-1">Организация на празника</h1><p>'+e(data?.family?.title||'Общ семеен център')+'</p></section>'+
-      (data&&!error?'<nav aria-label="Организационни модули" class="event-hub-nav">'+modules.map(([id,label])=>'<button type="button" data-hub-tab="'+id+'" aria-pressed="'+(tab===id)+'">'+e(label)+'</button>').join('')+'</nav><div class="event-hub-tools"><button type="button" data-hub-tab="inbox" data-inbox-bell aria-label="Известия">🔔 Известия'+(unread===null?'':' ('+e(unread)+')')+'</button><button type="button" data-hub-action="reload">Обнови</button>'+(role==='guest'?'<button type="button" data-hub-action="logout">Изход от семейния профил</button>':'')+'</div>':'')+'<section class="event-hub-body">'+(menuMessage?'<p role="status">'+e(menuMessage)+'</p>':'')+(data?.plan?.coverageReviewRequired?notice('Менюто е редактирано. Проверете индивидуалните порции и режими.'):'' )+body+'</section></main>';
+      (data&&!error?'<nav aria-label="Организационни модули" class="event-hub-nav">'+modules.map(([id,label])=>'<button type="button" data-hub-tab="'+id+'" aria-pressed="'+(tab===id)+'">'+e(label)+'</button>').join('')+'</nav><div class="event-hub-tools"><button type="button" data-hub-tab="inbox" data-inbox-bell aria-label="Известия">🔔 Известия'+(unread===null?'':' ('+e(unread)+')')+'</button><button type="button" data-hub-action="reload">Обнови</button>'+(role==='guest'?'<button type="button" data-hub-action="logout">Изход от семейния профил</button>':'')+'</div>':'')+'<section class="event-hub-body">'+(menuMessage?'<p role="status">'+e(menuMessage)+'</p>':'')+(data?.plan?.coverageReviewRequired?notice('Индивидуалните порции и режими изискват проверка. Ако анкетата или семейството са променени, старото индивидуално меню не се показва.'):'' )+(data?.plan?.unreviewedRecipes?notice('Рецепти с непубликувани инструкции: '+data.plan.unreviewedRecipes+'. Проверете съставките и хранителните режими.'):'' )+body+'</section></main>';
     if(focus)app.querySelector('.event-hub h1')?.focus({preventScroll:true});
   }
   async function load(){

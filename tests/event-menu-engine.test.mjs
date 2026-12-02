@@ -33,3 +33,16 @@ test('stable household bindings tolerate display-label differences but not cross
  const legacy={...plan};delete legacy.member_binding_households;
  assert.throws(()=>validateActivation(legacy,[slot],members));
 });
+
+test('explicit reviewed public instructions are separate from private source and invalidated by a quantity edit',()=>{
+ const op={kind:'publish-recipe',recipeId:a,instructions:'Reviewed steps',yield:'4 portions',shareReviewed:true};
+ const published=applyOperation(p,op,slots,d);
+ assert.equal(published.cards[a].reviewed,true);
+ assert.equal(published.cards[a].public_instructions,'Reviewed steps');
+ assert.equal(p.cards[a].public_instructions,undefined);
+ assert.throws(()=>normalizeOperation({...op,shareReviewed:false}));
+ assert.throws(()=>normalizeOperation({...op,instructions:' '}));
+ const edited=applyOperation(published,{kind:'quantity',recipeId:a,productId:c,quantity:400},slots,d);
+ assert.equal(edited.cards[a].reviewed,false);
+ assert.equal(edited.cards[a].public_instructions,'Reviewed steps');
+});
