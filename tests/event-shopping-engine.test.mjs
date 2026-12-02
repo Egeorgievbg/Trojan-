@@ -1,0 +1,38 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {calculateProcurement,normalizeSupply,normalizeMapping} from '../server/event-shopping-engine.js';
+const p={"cards":{"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa":{"title":"Recipe A","slot":"slot"},"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb":{"title":"Recipe B","slot":"slot"}},"products":{"cccccccccccccccccccccccccccccccc":{"title":"Product","unit":"g","pack_quantity":500,"source_unit":"кг","price_eur_per_source_unit":"2","category":"Fixture"}},"ingredients":[{"recipe_id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product_id":"cccccccccccccccccccccccccccccccc","quantity":1000},{"recipe_id":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","product_id":"cccccccccccccccccccccccccccccccc","quantity":250}],"budget_policy":{"reserve_fraction":"0.1"}},a='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',c='cccccccccccccccccccccccccccccccc',uid='00000000-0000-4000-8000-000000000001';
+const entry={id:uid,product_id:c,unit:'g',kind:'purchase',quantity:200,cost_cents:73};
+const map={household_id:'fixture',contribution_id:'one',target_kind:'recipe',target_id:a,unit:'bps',amount:5000,stage:'approved'};
+const stock={...entry,id:'stock',kind:'stock',quantity:50,cost_cents:0};
+test('remaining quantities, recipe deduction, rounded packaging and actual cents',()=>{
+ const r=calculateProcurement(p,[entry,stock],[map]);
+ assert.equal(r.items[0].gross,1250);
+ assert.equal(r.items[0].prepared,500);
+ assert.equal(r.items[0].remaining,500);
+ assert.equal(r.items[0].packs,1);
+ assert.equal(r.remainingEstimateEUR,'1.00');
+ assert.equal(r.actualCents,73);
+ assert.equal(r.grossEstimateEUR,'3.30');
+ assert.equal(calculateProcurement(p,[{...entry,quantity:2000}]).items[0].excess,750);
+ assert.equal(calculateProcurement(p,[{...entry,voided_at:'now'}]).actualCents,0);
+ assert.equal(calculateProcurement(p,[{...entry,product_id:a}]).orphaned.length,1);
+ assert.equal(calculateProcurement(p,[{...entry,product_id:a}]).actualCents,73);
+ const over=calculateProcurement(p,[],[{...map,amount:9000},{...map,contribution_id:'two',amount:9000}]);
+ assert.equal(over.items[0].prepared,1000);assert.equal(over.warnings.length,1);
+ assert.throws(()=>calculateProcurement(p,[entry,entry]));assert.throws(()=>calculateProcurement(p,[],[map,map]));
+ const raw={...map,target_kind:'product',target_id:c,unit:'g',amount:300,stage:'delivered'};
+ assert.equal(calculateProcurement(p,[],[raw]).items[0].delivered,300);
+ assert.equal(calculateProcurement(p,[],[raw]).items[0].remaining,950);
+});
+test('explicit conversions and supply input checks',()=>{
+ const input={id:uid,productId:c,unit:'g',kind:'purchase',quantity:100,costCents:21,date:'2026-12-30',payer:'Fixture payer',store:'Fixture store',separate:true};
+ assert.equal(normalizeSupply(input,p).quantity,100);
+ assert.throws(()=>normalizeSupply({...input,unit:'ml'},p));assert.throws(()=>normalizeSupply({...input,date:'2026-02-30'},p));
+ assert.throws(()=>normalizeSupply({...input,separate:false},p));assert.throws(()=>normalizeSupply({...input,kind:'stock'},p));
+ const m={targetKind:'product',targetId:c,unit:'g',amount:1000,stage:'approved',note:'Verified conversion',separate:true};
+ assert.equal(normalizeMapping(m,p,{unit:'kg',quantity:1}).amount,1000);
+ assert.throws(()=>normalizeMapping({...m,amount:900},p,{unit:'kg',quantity:1}));
+ assert.throws(()=>normalizeMapping({...m,note:''},p,{unit:'tray',quantity:1}));
+ assert.throws(()=>normalizeMapping({...m,targetKind:'recipe',targetId:a,amount:5000},p,{mealId:'wrong'}));
+});
