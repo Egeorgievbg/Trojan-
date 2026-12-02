@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readEventHub } from './event-hub.js';
 import { handleCommunications, notifyOrganizerOfSubmission } from './communications.js';
 import { answerEventQuestion } from './ai-assistant.js';
 import { isDeepStrictEqual } from 'node:util';
@@ -253,6 +254,7 @@ const adminCommunicationPaths = new Set([...communicationPaths,'notifications','
 const methods = {
   'guest/join': 'POST', 'guest/state': 'GET', 'guest/draft': 'POST', 'guest/confirm': 'POST',
   'guest/leave': 'POST', 'guest/photo': 'GET', 'dish-photo': 'GET',
+  'guest/event-hub': 'GET', 'admin/event-hub': 'GET',
   'guest/ai': 'POST', 'guest/messages': 'GET', 'guest/message': 'POST', 'guest/messages/read': 'POST',
   'guest/push/config': 'GET', 'guest/push/subscribe': 'POST', 'guest/push/unsubscribe': 'POST',
   'admin/messages': 'GET', 'admin/message': 'POST', 'admin/messages/read': 'POST',
@@ -303,6 +305,11 @@ export async function handleV2(req, res, path, db, dependencies) {
     if (!id) return json(res, 401, { message: 'Отвори отново личния семеен линк от Viber.' });
     if (path === 'guest/photo') return servePhoto(db, res, id, 'household');
     if (communicationPaths.has(path.slice('guest/'.length))) return handleCommunications(req,res,path,db,{role:'guest',householdId:id,json});
+    if (path === 'guest/event-hub') {
+      const hub = await readEventHub(db, {role:'guest', householdId:id});
+      res.setHeader('Cache-Control', 'private, no-store');
+      return hub ? json(res,200,hub) : json(res,401,{message:'Семейният достъп вече не е активен.'});
+    }
     if (path === 'guest/state') return json(res, 200, await guestBundle(db, id, settings, legacyState));
     if (path === 'guest/ai') return json(res,200,await answerEventQuestion(db,id,body));
     const prior=path==='guest/confirm' ? await recordFor(db,id) : null;
@@ -321,6 +328,10 @@ export async function handleV2(req, res, path, db, dependencies) {
   if (!organizer) return json(res, 401, { message: 'Само организаторът има достъп.' });
   if (adminCommunicationPaths.has(path.slice('admin/'.length))) return handleCommunications(req,res,path,db,{role:'admin',actor:String(organizer.email||''),json});
 
+  if (path === 'admin/event-hub') {
+    res.setHeader('Cache-Control', 'private, no-store');
+    return json(res,200,await readEventHub(db,{role:'admin'}));
+  }
   if (path === 'admin/overview') return json(res, 200, await planner(db, settings, legacyRecipes));
   if (path === 'admin/history') {
     const id = clean(req.query?.id, 64);

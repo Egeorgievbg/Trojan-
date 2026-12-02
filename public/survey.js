@@ -291,6 +291,7 @@ export function mountGuest({ app, link = '', onHome }) {
           : `<div class="t27-chips">${model.family.members.map(person => `<span class="t27-pill">${e(person.name)}</span>`).join('')}</div>`}
         ${banner(error, 'error')}
         <div class="t27-chips">
+          <a class="t27-btn t27-btn--line" href="/#event">Към организацията на празника →</a>
           ${action(done ? 'edit:4' : 'start', done ? 'Прегледай и редактирай' : model.status.revision ? 'Продължи анкетата' : 'Започни анкетата', 't27-btn t27-btn--primary', '', done ? 'edit' : 'next')}
           ${action('leave', 'Изход от семейния профил', 't27-text-btn', busy ? 'disabled' : '')}
         </div>

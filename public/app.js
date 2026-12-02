@@ -129,6 +129,7 @@ let editionPromise;
 let overviewPromise;
 let guestScreen;
 let organizerScreen;
+let hubScreen;
 let homeObserver;
 let activeRoute = '';
 let pathGeneration = 0;
@@ -137,6 +138,8 @@ function leaveV2Screen() {
   pathGeneration++;
   guestScreen?.dispose();
   organizerScreen?.dispose();
+  hubScreen?.dispose();
+  hubScreen = null;
   homeObserver?.disconnect();
   guestScreen = null;
   organizerScreen = null;
@@ -164,10 +167,13 @@ async function openPrivate(kind, link = '') {
   app.innerHTML = `<main class="loading-shell" role="status">${loadingMark()}<span>Зарежда се…</span></main>`;
   try {
     const [v2, screen] = await Promise.all([
-      currentEdition(), kind === 'admin' ? import('./organizer.js') : import('./survey.js')
+      currentEdition(), kind === 'admin' ? import('./organizer.js') : kind === 'event' || kind === 'admin-event' ? import('./event-hub.js') : import('./survey.js')
     ]);
     if (opened !== pathGeneration) return;
-    if (kind === 'admin') {
+    if (kind === 'event' || kind === 'admin-event') {
+      if (!v2) { app.innerHTML = '<main class="t27"><section class="t27-entry"><h1>Организационният център временно е недостъпен</h1><a href="/">Начало</a></section></main>'; return; }
+      hubScreen = screen.mountEventHub({ app, onHome: openHome, role: kind === 'admin-event' ? 'admin' : 'guest' });
+    } else if (kind === 'admin') {
       if (!v2) return showLegacyAdmin();
       organizerScreen = screen.mountOrganizer({ app, onHome: openHome });
     } else {
@@ -190,6 +196,8 @@ function showAdmin() { return openPrivate('admin'); }
 function route() {
   const hash = location.hash;
   if (hash === '#admin') return showAdmin();
+  if (hash === '#event') return openPrivate('event');
+  if (hash === '#admin-event') return openPrivate('admin-event');
   if (location.pathname === '/thank-you' && !hash) return openSurvey();
   if (hash.startsWith('#invite=')) return openSurvey(hash);
   if (hash === '#survey') return openSurvey();
