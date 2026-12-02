@@ -1,5 +1,6 @@
 import { escapeHtml as e, partyApi, partyInstance } from './party-ui.js';
 import {recipeEditor,menuManagement,menuAction} from './event-menu-editor.js';
+import {shoppingView,shoppingAction} from './event-shopping.js';
 
 const modules = [
   ['overview','Обзор'],['menu','Меню'],['recipes','Рецепти'],['shopping','Пазаруване'],
@@ -18,7 +19,7 @@ function metric(n,label){return '<div><strong>'+e(n)+'</strong><span>'+e(label)+
 
 export function mountEventHub({app,onHome,role='guest'}) {
   const instance=partyInstance(app);
-  let data=null, error=null, loading=true, tab='overview', generation=0, selectedDay='', menuMeta=null, preview=null, menuMessage='', menuBusy=false;
+  let data=null, error=null, loading=true, tab='overview', generation=0, selectedDay='', menuMeta=null, preview=null, menuMessage='', menuBusy=false, shopData=null, shopBusy=false, shopFilter={};
   const surveyUrl=role==='admin'?'/#admin':'/#survey';
   function view(){
     const p=data.plan, recipes=new Map((p?.recipes||[]).map(r=>[r.id,r]));
@@ -34,8 +35,7 @@ export function mountEventHub({app,onHome,role='guest'}) {
         }).join('')+(tab==='program'?notice('Празничните занимания и редакциите на програмата предстоят.'):notice('Редакции на рецептите: отвори Рецепти.')+menuManagement(menuMeta,preview,role,p)));
     }
     if(tab==='recipes')return card('Рецептурник',p?notice('Съставките са за цялата планирана рецепта. Мащабирането закръгля нагоре до цяла мерна единица. Индивидуалните режими изискват проверка.')+p.recipes.map(r=>'<details><summary>'+e(r.title)+'</summary>'+lines(r.ingredients.map(i=>e(i.title)+' · '+e(qty(i.quantity,i.unit))))+recipeEditor(r,data.meals,role,data.revision)+'</details>').join(''):notice(empty));
-    if(tab==='shopping')return card('Пазаруване',p?notice('Общо рецептурно количество, преди приспадане на наличности и приноси. Записване на покупки предстои.')+lines(p.shopping.map(i=>e(i.title)+' · '+e(qty(i.grossQuantity,i.unit))+' · '+e(i.packCount??'—')+' опаковки')):notice(empty));
-    if(tab==='contributions')return card('Семейни приноси','<div class="event-hub-metrics">'+metric(data.contributions.proposed,'Предложения')+metric(data.contributions.accepted,'Приети')+'</div><p>Данните са от изпратените анкети.</p><a class="event-hub-link" href="'+surveyUrl+'">'+(role==='admin'?'Към организаторския панел':'Към семейните предложения')+'</a>');
+    if(['shopping','contributions','inventory'].includes(tab))return card(modules.find(([id])=>id===tab)[1],shoppingView(shopData,role,tab,shopFilter));
     if(tab==='budget')return card('Бюджет',p?.estimatedBudgetEUR!==null&&p?.estimatedBudgetEUR!==undefined?'<p class="event-hub-budget">'+e(p.estimatedBudgetEUR)+' €</p>'+notice('Планова оценка, не действителни разходи. Финансовият регистър предстои.'):notice(empty));
     if(tab==='chat')return card('Обсъждания','<p>Използвай съществуващите съобщения в семейния профил или организаторския панел.</p><a class="event-hub-link" href="'+surveyUrl+'">Отвори съобщенията</a>');
     if(tab==='family')return card(role==='admin'?'Организаторски профил':data.family?.title||'Моето семейство','<p>'+e(role==='admin'?'Управлявай анкетите в съществуващия панел.':data.family?.submitted?'Анкетата е потвърдена.':'Анкетата не е потвърдена.')+'</p><a class="event-hub-link" href="'+surveyUrl+'">'+(role==='admin'?'Организатор':'Преглед и редакция на анкетата')+'</a>'+((p?.ownCoverage||[]).length?'<h3>Индивидуално меню</h3>'+p.ownCoverage.map(m=>'<details><summary>'+e(m.name)+'</summary>'+lines(m.meals.map(x=>e(data.meals.find(s=>s.id===x.id)?.title||x.id)+' · '+e(x.description)))+'</details>').join(''):''));
@@ -54,15 +54,18 @@ export function mountEventHub({app,onHome,role='guest'}) {
     catch(problem){if(!instance.alive()||g!==generation)return;error=problem;}
     finally{if(instance.alive()&&g===generation){loading=false;render(true);}}
   }
+  async function loadShop(){if(shopBusy)return;shopBusy=true;try{shopData=await partyApi(role+'/shopping-center');menuMessage='';}catch(problem){shopData=null;menuMessage=problem.message;}finally{shopBusy=false;if(instance.alive())render();}}
   instance.of(app,'click',async event=>{
     const b=event.target.closest('button[data-hub-tab],button[data-hub-day],button[data-hub-action]');
     if(!b||!b.closest('.event-hub'))return;
-    if(b.dataset.hubTab&&modules.some(([id])=>id===b.dataset.hubTab)){tab=b.dataset.hubTab;render();app.querySelector('.event-hub-body h2')?.setAttribute('tabindex','-1');app.querySelector('.event-hub-body h2')?.focus();return;}
+    if(b.dataset.hubTab&&modules.some(([id])=>id===b.dataset.hubTab)){tab=b.dataset.hubTab;render();if(['shopping','contributions','inventory'].includes(tab)&&!shopData)void loadShop();app.querySelector('.event-hub-body h2')?.setAttribute('tabindex','-1');app.querySelector('.event-hub-body h2')?.focus();return;}
     if(b.dataset.hubDay){selectedDay=b.dataset.hubDay;render();[...app.querySelectorAll('[data-hub-day]')].find(x=>x.dataset.hubDay===selectedDay)?.focus();return;}
     if(b.dataset.hubAction==='menu-meta'){if(menuBusy)return;menuBusy=true;try{menuMeta=await partyApi(role==='admin'?'admin/menu-versions':'guest/menu-requests');menuMessage='';}catch(problem){menuMessage=problem.message;}finally{menuBusy=false;render();}return;}
-    if(b.dataset.hubAction==='reload'){menuMeta=null;preview=null;return load();}
+    if(b.dataset.hubAction==='shop-load')return loadShop();
+    if(b.dataset.hubAction==='reload'){menuMeta=null;preview=null;shopData=null;await load();if(['shopping','contributions','inventory'].includes(tab))return loadShop();return;}
     if(b.dataset.hubAction==='logout'&&role==='guest'){b.disabled=true;try{await partyApi('guest/leave',{});if(instance.alive())onHome();}catch(problem){if(instance.alive()){error=problem;data=null;render();}}}
   });
-  instance.of(app,'submit',async event=>{const form=event.target.closest('form[data-menu-action]');if(!form)return;event.preventDefault();if(menuBusy)return;menuBusy=true;form.querySelector('button').disabled=true;try{const result=await menuAction(role,form);if(!instance.alive())return;if(form.dataset.menuAction==='preview'){preview=result;menuMessage='Версията е заредена.';}else{menuMeta=null;preview=null;menuMessage='Промяната е записана.';await load();}}catch(problem){menuMessage=problem.message;}finally{menuBusy=false;if(instance.alive())render();}});
+  instance.of(app,'submit',async event=>{const form=event.target.closest('form[data-menu-action]');if(!form)return;event.preventDefault();if(menuBusy)return;menuBusy=true;form.querySelector('button').disabled=true;try{const result=await menuAction(role,form);if(!instance.alive())return;if(form.dataset.menuAction==='preview'){preview=result;menuMessage='Версията е заредена.';}else{menuMeta=null;preview=null;shopData=null;menuMessage='Промяната е записана.';await load();}}catch(problem){menuMessage=problem.message;}finally{menuBusy=false;if(instance.alive())render();}});
+  instance.of(app,'submit',async event=>{const form=event.target.closest('form[data-shopping-action]');if(!form)return;event.preventDefault();if(shopBusy||menuBusy)return;shopBusy=true;const button=form.querySelector('button');button.disabled=true;try{const result=await shoppingAction(role,form);if(!instance.alive())return;if(result.filter){shopFilter=result.filter;render();}else{shopData=await partyApi(role+'/shopping-center');menuMessage='Записано.';if(instance.alive())render();}}catch(problem){menuMessage=problem.message;let msg=form.querySelector('[data-shop-error]');if(!msg){msg=document.createElement('p');msg.dataset.shopError='';msg.setAttribute('role','alert');form.append(msg);}msg.textContent=problem.message;}finally{shopBusy=false;button.disabled=false;}});
   load();return instance;
 }
