@@ -58,3 +58,7 @@ Integer-cent settlement, versioned financial policies, purchase-derived costs, a
 Operational workspace, source-proposal import, revisioned task actions, equipment, program, family view and derived scheduling warnings implemented. 25 pure assertions passed. Actual plan not activated, no migrations executed. CI failure logs still inaccessible. Gate 07 not accepted; source mapping, SQL/API/browser testing and full reconciliation outstanding. Next: Task 08 communication, notifications and dynamic exports.
 
 Task 07 follow-up: 30 pure assertions passed, including assigned-task acceptance and stale recipe/product references. CI remains unresolved; no increase in accepted release gates.
+
+## Task 08 checkpoint
+
+In-app inbox, private decision workflow, shared context chat and thirteen role-scoped CSV/print reports implemented. 25 pure assertions passed. No external delivery, production migration or deployment. CI still failed with inaccessible logs. Gate 08 unaccepted. Next: Task 09 integrated QA, security, data reconciliation and isolated preview.

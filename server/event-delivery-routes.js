@@ -78,6 +78,7 @@ export async function handleDelivery(db,path,b,a){
   }
   const homes=await db`SELECT id FROM households WHERE archived_at IS NULL`;
   const x=normalizeDecision(b,homes.map(h=>h.id));
+  if(b.revision>0&&x.visibility==='shared'){const [origin]=await db`SELECT source_key FROM t27_event_decisions WHERE id=${b.id}::uuid`;if(origin?.source_key)err(400,'Импортираните лични въпроси не могат да се публикуват общо. Създай отделен обезличен въпрос.');}
   if(b.revision===0){
    const [r]=await db`WITH changed AS (INSERT INTO t27_event_decisions(id,question,category,household_id,visibility,due_on,status,proposal,resolution) VALUES(${b.id}::uuid,${x.question},${x.category},${x.householdId},${x.visibility},${x.due}::date,${x.status},${x.proposal},${x.resolution}) ON CONFLICT(id) DO NOTHING RETURNING id,revision), audit AS (INSERT INTO t27_event_decision_audit(decision_id,actor,revision) SELECT id,${who},revision FROM changed RETURNING id) SELECT id FROM audit`;
    if(!r)err(409,'Записът вече съществува.');return {ok:true};

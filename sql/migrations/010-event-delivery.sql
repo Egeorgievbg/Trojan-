@@ -1,5 +1,7 @@
 -- Additive in-app read markers, decisions and shared chat. Existing push/private messages stay intact.
 BEGIN;
+ALTER TABLE t27_contribution_acceptances ADD COLUMN IF NOT EXISTS accepted_at timestamptz;
+ALTER TABLE t27_contribution_acceptances ALTER COLUMN accepted_at SET DEFAULT now();
 CREATE TABLE IF NOT EXISTS t27_event_inbox_reads(
  actor_key text NOT NULL,event_key text NOT NULL,read_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(actor_key,event_key)

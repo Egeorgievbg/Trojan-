@@ -6,3 +6,5 @@
 .event-hub-metrics strong{overflow-wrap:anywhere}.event-hub-card details form[data-finance-action] label{font-size:.92rem}.event-hub-card details form[data-finance-action] input[type=checkbox]{width:auto!important;min-width:20px;min-height:20px}
 
 .event-ops-item{margin:12px 0}.event-ops-item p{margin:6px 0}.event-ops-meta{color:#e5c887}.event-ops-item [role=alert]{color:#ffdcbd}
+
+.event-delivery-chat{max-height:65vh;overflow:auto;overflow-wrap:anywhere}.event-print-report{display:none}.event-menu-form textarea{width:100%;padding:10px;color:inherit;background:#0b241d;border:1px solid #698477;border-radius:8px;font:inherit}@media print{body>*:not(.event-print-report){display:none!important}.event-print-report{display:block!important;color:#000;background:#fff}.event-print-report table{width:100%;border-collapse:collapse;font-size:9pt}.event-print-report td{border:1px solid #aaa;padding:4px;overflow-wrap:anywhere} .event-print-report tr{break-inside:avoid}}
