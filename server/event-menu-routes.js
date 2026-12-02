@@ -22,8 +22,8 @@ async function version(db,key){
  if(!r)err(404,'Версията липсва.');return r;
 }
 async function members(db){
- const rows=await db`SELECT m.id,m.name,m.child,h.title AS family,s.submitted->'attendance'->m.id AS attendance FROM members m JOIN households h ON h.id=m.household_id LEFT JOIN t27_surveys s ON s.household_id=h.id WHERE m.archived_at IS NULL AND h.archived_at IS NULL`;
- if(rows.some(r=>r.attendance?.status!=='yes'))err(409,'Присъствието се нуждае от уточнение.');
+ const rows=await db`SELECT m.id,m.name,m.child,m.household_id AS "householdId",h.title AS family,s.revision=s.submitted_revision AS final,s.submitted->'attendance'->m.id AS attendance FROM members m JOIN households h ON h.id=m.household_id LEFT JOIN t27_surveys s ON s.household_id=h.id WHERE m.archived_at IS NULL AND h.archived_at IS NULL`;
+ if(rows.some(r=>r.final!==true||r.attendance?.status!=='yes'))err(409,'Присъствието се нуждае от уточнение.');
  return rows.map(r=>({...r,meals:r.attendance.meals}));
 }
 async function transition(db,current,target,actor,action,request=null){

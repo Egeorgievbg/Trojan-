@@ -21,3 +21,15 @@ test('reject invalid quantities, duplicates, empty meals and wrong member bindin
  assert.throws(()=>validateActivation(p,slots,[{id:'other',name:'Fixture',child:false,meals:['s1','s2']}]));
  assert.throws(()=>validateActivation(p,slots,[{id:'m',name:'Fixture',child:false,meals:['s1']}]));
 });
+
+test('stable household bindings tolerate display-label differences but not cross-household binding',()=>{
+ const slot={id:'31-dinner'};
+ const rid='a'.repeat(32),pid='b'.repeat(32);
+ const plan={schema_version:1,status:'draft',meals:{[slot.id]:{time:'20:00'}},cards:{[rid]:{title:'Fixture dish',slot:slot.id}},products:{[pid]:{title:'Fixture product',unit:'g',source_unit:'кг',pack_quantity:1000,price_eur_per_source_unit:'2'}},ingredients:[{recipe_id:rid,product_id:pid,quantity:1000}],budget_policy:{reserve_fraction:'0.1'},member_bindings:{ref:'member-a'},member_binding_households:{ref:'household-a'},member_references:{ref:{name:'Fixture',family:'Short label',child:false,meals:[slot.id]}},coverage:{ref:{[slot.id]:'Fixture coverage'}}};
+ const members=[{id:'member-a',householdId:'household-a',name:'Fixture',family:'Long display label',child:false,meals:[slot.id]}];
+ assert.equal(validateActivation(plan,[slot],members).totalEUR,'2.20');
+ assert.throws(()=>validateActivation({...plan,member_binding_households:{ref:'household-b'}},[slot],members));
+ assert.throws(()=>validateActivation({...plan,member_binding_households:{}},[slot],members));
+ const legacy={...plan};delete legacy.member_binding_households;
+ assert.throws(()=>validateActivation(legacy,[slot],members));
+});
