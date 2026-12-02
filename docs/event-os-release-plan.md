@@ -78,3 +78,5 @@ Gate 02 accepted on direct Python importer, private reconciliation and actual Po
 ## Task 10 recovery
 
 See docs/event-os-release-recovery.md. New private revision-bound envelope, 5 actual Node menu tests, 13 importer tests, 8 rollback SQL checks and 21 Chromium component checks. Full release still NO-GO; weighted accepted 20%, coverage 85%. Added portable preflight and independent runner availability probe. Production unchanged.
+
+Follow-up: 38 additional mutation SQL assertions passed (23 procurement/finance, 15 collaboration); both synthetic schemas rolled back. Historical contribution credits now block settlement on stale mapping pending reconciliation. See release recovery report. Accepted 20%, coverage 85%; production NO-GO.
