@@ -1,5 +1,5 @@
 import {isDeepStrictEqual} from 'node:util';
-import {calculateFinance,normalizePolicy,normalizeFinancialEntry,expenseCategories} from './event-finance-engine.js';
+import {calculateFinance,normalizePolicy,normalizeFinancialEntry,expenseCategories,creditsNeedingReview,guardCreditSettlement} from './event-finance-engine.js';
 import {calculateProcurement,uuid} from './event-shopping-engine.js';
 const err=(status,message)=>{throw Object.assign(new Error(message),{status});};
 const actorKey=a=>a.role==='admin'?'admin:'+a.email:'guest:'+a.householdId;
@@ -17,14 +17,15 @@ function projection(r,a){
  const purchases=supplies.map(x=>({id:x.id,kind:x.kind,householdId:x.household_id,cents:x.cost_cents,category:x.category,date:x.purchase_date,voided:!!x.voided_at,mealWeights:(x.mealWeights||[]).map(w=>({id:w.id,weight:Number(w.weight)}))}));
  const entries=r.entries.map(x=>({id:x.id,kind:x.kind,householdId:x.household_id,toHouseholdId:x.to_household_id,contributionId:x.contribution_id,cents:Number(x.cents),category:x.category,status:x.status,date:x.occurred_on,reference:x.reference,note:x.note,revision:x.revision,resolutionNote:x.resolution_note}));
  const procurement=r.payload?calculateProcurement(r.payload,supplies,r.mappings):null;
- const c=calculateFinance({families:r.families,purchases,entries,policy:r.policy,procurement});
+ const reviewIds=creditsNeedingReview(r.entries,r.mappings),reviewSet=new Set(reviewIds);
+ const c=guardCreditSettlement(calculateFinance({families:r.families,purchases,entries,policy:r.policy,procurement}),reviewIds);
  // Shared totals are visible; individual ledger, balances and suggested transfers are scoped.
  c.balances=c.balances.filter(f=>mine(f.id));
  c.suggestions=c.suggestions.filter(t=>admin||t.from===a.householdId||t.to===a.householdId);
  if(c.budgetIllustration)c.budgetIllustration=Object.fromEntries(Object.entries(c.budgetIllustration).filter(([id])=>mine(id)));
  const policy=r.policy?{mode:r.policy.mode,childBps:r.policy.childBps,budgetCents:r.policy.budgetCents,reserveCents:r.policy.reserveCents,...(admin?{rules:r.policy.rules}:{})}:null;
  const eligibleCredits=admin?r.mappings.filter(m=>['delivered','used'].includes(m.stage)&&!entries.some(e=>e.kind==='credit'&&e.householdId===m.household_id&&e.contributionId===m.contribution_id&&['pending','approved'].includes(e.status))).map(m=>({householdId:m.household_id,id:m.contribution_id,label:m.proposal.label||m.proposal.recipeId||'Принос'})):[];
- return {active:!!r.payload,revision:r.revision,initialBudgetCents:r.initial_budget==null?null:Number(r.initial_budget),policy,calculation:c,categories:categories(r),households:r.families.map(f=>({id:f.id,title:f.title,archived:f.archived})),entries:entries.filter(e=>mine(e.householdId)||(e.kind==='transfer'&&mine(e.toHouseholdId))),purchases:supplies.filter(x=>mine(x.household_id)&&x.kind==='purchase').map(x=>({id:x.id,householdId:x.household_id,title:x.product_title,cents:x.cost_cents,date:x.purchase_date,voided:!!x.voided_at})),eligibleCredits,ownHouseholdId:a.householdId??null};
+ return {active:!!r.payload,revision:r.revision,initialBudgetCents:r.initial_budget==null?null:Number(r.initial_budget),policy,calculation:c,categories:categories(r),households:r.families.map(f=>({id:f.id,title:f.title,archived:f.archived})),entries:entries.filter(e=>mine(e.householdId)||(e.kind==='transfer'&&mine(e.toHouseholdId))).map(e=>({...e,creditReviewRequired:reviewSet.has(e.id)})),purchases:supplies.filter(x=>mine(x.household_id)&&x.kind==='purchase').map(x=>({id:x.id,householdId:x.household_id,title:x.product_title,cents:x.cost_cents,date:x.purchase_date,voided:!!x.voided_at})),eligibleCredits,ownHouseholdId:a.householdId??null};
 }
 export async function handleFinance(db,path,b,a){
  const action=path.split('/')[1],admin=a.role==='admin',who=actorKey(a);

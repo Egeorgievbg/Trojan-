@@ -35,13 +35,13 @@ function history(d,role){
  const name=id=>d.households.find(x=>x.id===id)?.title||id;
  return d.entries.map(x=>{
   const allowed=x.status==='pending'?(role==='admin'?['approved','rejected','voided']:x.kind==='transfer'&&x.toHouseholdId===d.ownHouseholdId?['approved','rejected']:x.householdId===d.ownHouseholdId?['voided']:[]):x.status==='approved'&&role==='admin'?['voided']:[];
-  return '<article class="event-hub-meal"><h3>'+e(kind[x.kind])+' · '+e(money(x.cents))+'</h3><p>'+e(name(x.householdId))+(x.toHouseholdId?' → '+e(name(x.toHouseholdId)):'')+' · '+e(x.date)+' · '+e(status[x.status])+'</p><p>'+e(x.reference)+' · '+e(x.note||'')+'</p>'+(x.resolutionNote?'<p>'+e(x.resolutionNote)+'</p>':'')+(allowed.length?form('finance-resolve',h('id',x.id)+h('entryRevision',x.revision)+field('Действие','<select name="status">'+opts(allowed.map(k=>[k,status[k]]))+'</select>')+field('Основание','<input name="reason" maxlength="250" required>'),'Запази решение'):'')+'</article>';
+  return '<article class="event-hub-meal"><h3>'+e(kind[x.kind])+' · '+e(money(x.cents))+'</h3><p>'+e(name(x.householdId))+(x.toHouseholdId?' → '+e(name(x.toHouseholdId)):'')+' · '+e(x.date)+' · '+e(status[x.status])+'</p><p>'+e(x.reference)+' · '+e(x.note||'')+'</p>'+(x.creditReviewRequired?'<p role="alert">Изисква проверка на актуалното съпоставяне с приноса. Не анулирай без проверка на действителната доставка.</p>':'')+(x.resolutionNote?'<p>'+e(x.resolutionNote)+'</p>':'')+(allowed.length?form('finance-resolve',h('id',x.id)+h('entryRevision',x.revision)+field('Действие','<select name="status">'+opts(allowed.map(k=>[k,status[k]]))+'</select>')+field('Основание','<input name="reason" maxlength="250" required>'),'Запази решение'):'')+'</article>';
  }).join('')||'<p>Няма записани финансови транзакции.</p>';
 }
 export function financeView(d,role){
  if(!d)return '<p>Зареди финансовия регистър.</p><button type="button" data-hub-action="finance-load">Зареди</button>';
  const c=d.calculation,name=id=>d.households.find(h=>h.id===id)?.title||id;
- const reason={'policy-required':'Няма одобрена финансова политика.','membership-changed':'Съставът на семействата е променен. Необходимо е ново одобрение.','category-without-participants':'Категория няма участници за разпределяне.'}[c.reason];
+ const reason={'policy-required':'Няма одобрена финансова политика.','membership-changed':'Съставът на семействата е променен. Необходимо е ново одобрение.','category-without-participants':'Категория няма участници за разпределяне.','credit-review-required':'Одобрени приноси изискват повторно съпоставяне или финансова корекция. Историческите стойности са запазени; прогнозата и разплащанията са спрени до проверка.'}[c.reason];
  const breakdown=(title,rows,key,lab)=>'<details><summary>'+e(title)+'</summary>'+(rows.map(x=>'<p>'+e(lab(x[key]))+' · '+e(money(x.cents))+'</p>').join('')||'<p>Няма разходи.</p>')+'</details>';
  return '<p>Покупките се отчитат директно от общия регистър. Преводите между семейства не увеличават общия разход.</p>'+
  (!d.active?'<p role="status">Няма активен план; прогнозата за оставащи покупки не е налична.</p>':'')+

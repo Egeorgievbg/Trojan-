@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {allocate,normalizePolicy,normalizeFinancialEntry,calculateFinance,centsFromEUR,settle} from '../server/event-finance-engine.js';
+import {allocate,normalizePolicy,normalizeFinancialEntry,calculateFinance,centsFromEUR,settle,creditsNeedingReview,guardCreditSettlement} from '../server/event-finance-engine.js';
 const families=[{id:'a',title:'A',adults:2,children:2},{id:'b',title:'B',adults:2,children:1},{id:'c',title:'C',adults:2,children:1},{id:'d',title:'D',adults:2,children:2}];
 const raw={mode:'weighted',childBps:6500,budgetCents:48501,reserveCents:4409,rules:{}};
 const p=normalizePolicy(raw,families,['purchase:food','other:lodging','contribution']);
@@ -44,4 +44,19 @@ test('validate transaction data',()=>{
  assert.throws(()=>normalizeFinancialEntry({...x,cents:1.5}));
  assert.throws(()=>normalizeFinancialEntry({...x,reference:''}));
  assert.throws(()=>settle([{id:'a',balanceCents:1}]));
+});
+
+test('historical credits retain recorded value but changed conversion blocks forecast and settlement',()=>{
+ const snapshot={household_id:'c',contribution_id:'one',target_kind:'product',target_id:'fixture',amount:500,unit:'g',proposal:{id:'one',quantity:1},stage:'delivered',revision:1,plan_version_id:1};
+ const row={id:'c',kind:'credit',status:'approved',household_id:'c',contribution_id:'one',contribution_snapshot:snapshot};
+ assert.deepEqual(creditsNeedingReview([row],[snapshot]),[]);
+ assert.deepEqual(creditsNeedingReview([row],[{...snapshot,stage:'used',revision:2,plan_version_id:2,proposal:{quantity:1,id:'one'}}]),[]);
+ for(const mapping of [[],[{...snapshot,amount:600}],[{...snapshot,target_id:'other'}],[{...snapshot,proposal:{id:'one',quantity:2}}],[{...snapshot,stage:'approved'}]])assert.deepEqual(creditsNeedingReview([row],mapping),['c']);
+ assert.deepEqual(creditsNeedingReview([{...row,status:'voided'}],[]),[]);
+ const calculation=calculateFinance({families,purchases:[purchase],entries:[credit],policy:p,procurement:{remainingEstimateEUR:'10.00',grossEstimateEUR:'485.01'}});
+ const blocked=guardCreditSettlement(calculation,['c']);
+ assert.equal(blocked.creditCents,1000);assert.equal(blocked.cashCents,10000);assert.equal(blocked.economicCents,11000);
+ assert.equal(blocked.reason,'credit-review-required');assert.equal(blocked.forecastCents,null);assert.equal(blocked.forecastWithReserveCents,null);assert.equal(blocked.varianceCents,null);
+ assert.deepEqual(blocked.suggestions,[]);assert.ok(blocked.balances.every(x=>x.balanceCents===null));assert.equal(blocked.creditReviewCount,1);
+ assert.equal(guardCreditSettlement(calculation,[]).forecastCents,calculation.forecastCents);
 });

@@ -115,3 +115,20 @@ export function settle(balances){
  while(debt.length&&credit.length){debt.sort(order);credit.sort(order);const a=debt[0],b=credit[0],n=Math.min(a.n,b.n);out.push({from:a.id,to:b.id,cents:n});a.n-=n;b.n-=n;if(!a.n)debt.shift();if(!b.n)credit.shift();}
  if(debt.length||credit.length)bad('Небалансирани плащания.');return out;
 }
+
+// Historical approved credit is never silently erased. A changed or withdrawn
+// conversion blocks settlement and economic forecast until explicitly reviewed.
+const semanticJSON=v=>Array.isArray(v)?v.map(semanticJSON):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort(cmp).map(k=>[k,semanticJSON(v[k])])):v;
+export function creditsNeedingReview(entries,mappings){
+ return entries.filter(e=>e.kind==='credit'&&e.status==='approved').filter(e=>{
+  const before=e.contribution_snapshot;
+  const now=mappings.find(m=>m.household_id===e.household_id&&m.contribution_id===e.contribution_id&&['delivered','used'].includes(m.stage));
+  if(!before||!now)return true;
+  return ['household_id','contribution_id','target_kind','target_id','amount','unit','proposal'].some(k=>JSON.stringify(semanticJSON(before[k]))!==JSON.stringify(semanticJSON(now[k])));
+ }).map(e=>e.id);
+}
+export function guardCreditSettlement(calculation,reviewIds){
+ if(!reviewIds.length)return {...calculation,creditReviewCount:0};
+ return {...calculation,creditReviewCount:reviewIds.length,reason:'credit-review-required',forecastCents:null,forecastWithReserveCents:null,varianceCents:null,budgetIllustration:null,
+  balances:calculation.balances.map(b=>({...b,balanceCents:null})),suggestions:[]};
+}
