@@ -25,3 +25,4 @@ jobs:
       - run: npm run check
       - run: node --test tests/event-menu-engine.test.mjs tests/event-menu-sql.test.mjs
       - run: node --test tests/event-shopping-engine.test.mjs tests/event-shopping-sql.test.mjs
+      - run: node --experimental-test-module-mocks --test tests/event-shopping-api.test.mjs

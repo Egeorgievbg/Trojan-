@@ -19,7 +19,7 @@ function metric(n,label){return '<div><strong>'+e(n)+'</strong><span>'+e(label)+
 
 export function mountEventHub({app,onHome,role='guest'}) {
   const instance=partyInstance(app);
-  let data=null, error=null, loading=true, tab='overview', generation=0, selectedDay='', menuMeta=null, preview=null, menuMessage='', menuBusy=false, shopData=null, shopBusy=false, shopFilter={};
+  let data=null, error=null, loading=true, tab='overview', generation=0, selectedDay='', menuMeta=null, preview=null, menuMessage='', menuBusy=false, shopData=null, shopBusy=false, shopFilter={}, shopDirty=false;
   const surveyUrl=role==='admin'?'/#admin':'/#survey';
   function view(){
     const p=data.plan, recipes=new Map((p?.recipes||[]).map(r=>[r.id,r]));
@@ -62,10 +62,14 @@ export function mountEventHub({app,onHome,role='guest'}) {
     if(b.dataset.hubDay){selectedDay=b.dataset.hubDay;render();[...app.querySelectorAll('[data-hub-day]')].find(x=>x.dataset.hubDay===selectedDay)?.focus();return;}
     if(b.dataset.hubAction==='menu-meta'){if(menuBusy)return;menuBusy=true;try{menuMeta=await partyApi(role==='admin'?'admin/menu-versions':'guest/menu-requests');menuMessage='';}catch(problem){menuMessage=problem.message;}finally{menuBusy=false;render();}return;}
     if(b.dataset.hubAction==='shop-load')return loadShop();
-    if(b.dataset.hubAction==='reload'){menuMeta=null;preview=null;shopData=null;await load();if(['shopping','contributions','inventory'].includes(tab))return loadShop();return;}
+    if(b.dataset.hubAction==='reload'){if(shopDirty&&!confirm('Има незаписани данни. Да обновя ли?'))return;shopDirty=false;menuMeta=null;preview=null;shopData=null;await load();if(['shopping','contributions','inventory'].includes(tab))return loadShop();return;}
     if(b.dataset.hubAction==='logout'&&role==='guest'){b.disabled=true;try{await partyApi('guest/leave',{});if(instance.alive())onHome();}catch(problem){if(instance.alive()){error=problem;data=null;render();}}}
   });
   instance.of(app,'submit',async event=>{const form=event.target.closest('form[data-menu-action]');if(!form)return;event.preventDefault();if(menuBusy)return;menuBusy=true;form.querySelector('button').disabled=true;try{const result=await menuAction(role,form);if(!instance.alive())return;if(form.dataset.menuAction==='preview'){preview=result;menuMessage='Версията е заредена.';}else{menuMeta=null;preview=null;shopData=null;menuMessage='Промяната е записана.';await load();}}catch(problem){menuMessage=problem.message;}finally{menuBusy=false;if(instance.alive())render();}});
-  instance.of(app,'submit',async event=>{const form=event.target.closest('form[data-shopping-action]');if(!form)return;event.preventDefault();if(shopBusy||menuBusy)return;shopBusy=true;const button=form.querySelector('button');button.disabled=true;try{const result=await shoppingAction(role,form);if(!instance.alive())return;if(result.filter){shopFilter=result.filter;render();}else{shopData=await partyApi(role+'/shopping-center');menuMessage='Записано.';if(instance.alive())render();}}catch(problem){menuMessage=problem.message;let msg=form.querySelector('[data-shop-error]');if(!msg){msg=document.createElement('p');msg.dataset.shopError='';msg.setAttribute('role','alert');form.append(msg);}msg.textContent=problem.message;}finally{shopBusy=false;button.disabled=false;}});
+  instance.of(app,'submit',async event=>{const form=event.target.closest('form[data-shopping-action]');if(!form)return;event.preventDefault();if(shopBusy||menuBusy)return;shopBusy=true;const button=form.querySelector('button');button.disabled=true;try{const result=await shoppingAction(role,form);if(!instance.alive())return;if(result.filter){shopFilter=result.filter;shopDirty=false;render();}else{shopData=await partyApi(role+'/shopping-center');shopDirty=false;menuMessage='Записано.';if(instance.alive())render();}}catch(problem){menuMessage=problem.message;let msg=form.querySelector('[data-shop-error]');if(!msg){msg=document.createElement('p');msg.dataset.shopError='';msg.setAttribute('role','alert');form.append(msg);}msg.textContent=problem.message;}finally{shopBusy=false;button.disabled=false;}});
+  // Never poll over a pending form or a hidden page. Explicit reload remains available.
+  instance.of(app,'input',event=>{if(event.target.closest('form[data-shopping-action]'))shopDirty=true;});
+  const refreshTimer=setInterval(()=>{if(!instance.alive())return;const editing=app.querySelector('.event-shop-item details[open], .event-hub-meal details[open], form[data-shopping-action] :focus');if(!document.hidden&&['shopping','inventory','contributions'].includes(tab)&&!shopBusy&&!menuBusy&&!shopDirty&&!editing)void loadShop();},30000);
+  const dispose=instance.dispose.bind(instance);instance.dispose=()=>{clearInterval(refreshTimer);dispose();};
   load();return instance;
 }
