@@ -4,3 +4,5 @@
 .event-shop-item{margin:12px 0}.event-shop-item p{margin:6px 0;font-size:.92rem}.event-shop-check{display:flex!important;align-items:flex-start;gap:8px}.event-shop-check input{width:auto!important;min-width:20px;min-height:20px}.event-shop-item strong{color:#f4d28e}
 
 .event-hub-metrics strong{overflow-wrap:anywhere}.event-hub-card details form[data-finance-action] label{font-size:.92rem}.event-hub-card details form[data-finance-action] input[type=checkbox]{width:auto!important;min-width:20px;min-height:20px}
+
+.event-ops-item{margin:12px 0}.event-ops-item p{margin:6px 0}.event-ops-meta{color:#e5c887}.event-ops-item [role=alert]{color:#ffdcbd}

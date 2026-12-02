@@ -52,3 +52,7 @@ Procurement engine, supply ledger, product claims, version-bound contribution co
 ## Task 06 checkpoint
 
 Integer-cent settlement, versioned financial policies, purchase-derived costs, additional expenses, contribution valuation, direct confirmed transfers and budget dashboard implemented. 32 synthetic engine assertions passed. CI now reports failures, with job log retrieval returning 404; root cause unresolved. Gate 06 not accepted. No production writes, migration, activation, merge or deployment. Next: Task 07 operational tasks, kitchen timeline, equipment and program.
+
+## Task 07 checkpoint
+
+Operational workspace, source-proposal import, revisioned task actions, equipment, program, family view and derived scheduling warnings implemented. 25 pure assertions passed. Actual plan not activated, no migrations executed. CI failure logs still inaccessible. Gate 07 not accepted; source mapping, SQL/API/browser testing and full reconciliation outstanding. Next: Task 08 communication, notifications and dynamic exports.

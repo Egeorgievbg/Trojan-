@@ -28,3 +28,5 @@ jobs:
       - run: node --experimental-test-module-mocks --test tests/event-shopping-api.test.mjs
       - run: node --test tests/event-finance-engine.test.mjs tests/event-finance-sql.test.mjs
       - run: node --experimental-test-module-mocks --test tests/event-finance-api.test.mjs
+      - run: node --test tests/event-ops-engine.test.mjs tests/event-ops-sql.test.mjs
+      - run: node --experimental-test-module-mocks --test tests/event-ops-api.test.mjs
