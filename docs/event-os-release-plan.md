@@ -74,3 +74,7 @@ Task 09 reconciliation found a real activation blocker: the workbook's short hou
 ## Task 09 acceptance decision (2026-12-02)
 
 Gate 02 accepted on direct Python importer, private reconciliation and actual PostgreSQL staging/rollback evidence. Weighted accepted progress: 20% (01+02). Implemented feature coverage remains 85%; gate 09 partial, not accepted. NO-GO for production. See docs/event-os-qa-20261202.md for exact evidence and remaining blockers. New CI run 46957790588 still fails all three jobs, steps/logs unavailable. No preview, merge, production migration or activation.
+
+## Task 10 recovery
+
+See docs/event-os-release-recovery.md. New private revision-bound envelope, 5 actual Node menu tests, 13 importer tests, 8 rollback SQL checks and 21 Chromium component checks. Full release still NO-GO; weighted accepted 20%, coverage 85%. Added portable preflight and independent runner availability probe. Production unchanged.
