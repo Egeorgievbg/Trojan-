@@ -1,7 +1,7 @@
 // Run from the repository root on a network-enabled development computer.
 // No application credentials, remote databases, deployment or Git mutations.
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync,writeFileSync,readFileSync} from 'node:fs';
+import {mkdtempSync,writeFileSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -12,6 +12,13 @@ const env=Object.fromEntries(allowed.filter(k=>process.env[k]!==undefined).map(k
 env.CI='true';env.TROJAN_SCREENSHOTS=join(dir,'screens');
 const node=process.execPath,npm=process.platform==='win32'?'npm.cmd':'npm',python=process.platform==='win32'?'python':'python3';
 const results=[];
+const coreFiles=['tests/event-hub-projection.test.mjs','tests/event-menu-engine.test.mjs','tests/event-shopping-engine.test.mjs','tests/event-finance-engine.test.mjs','tests/event-ops-engine.test.mjs','tests/event-delivery-engine.test.mjs','tests/event-os-security.test.mjs','tests/fixture-http.test.mjs'];
+const requiredFiles=['package.json','package-lock.json','tests/test_event_import.py','scripts/import-event-plan.py','api/index.js','public/index.html','tests/fixture.mjs','tests/event-os-fixture.mjs','tests/browser.mjs','tests/event-os-browser.mjs',...coreFiles];
+const missing=requiredFiles.filter(p=>!existsSync(join(root,p)));
+if(missing.length){
+ writeFileSync(join(dir,'summary.json'),JSON.stringify({pass:false,node:process.version,results,missing},null,2));
+ console.error('NO-GO: incomplete source checkout:',missing.join(', '),'\nLogs:',dir);process.exit(1);
+}
 function step(label,cmd,args){
  const x=spawnSync(cmd,args,{cwd:root,env,encoding:'utf8',maxBuffer:32*1024*1024,shell:process.platform==='win32'&&cmd===npm});
  writeFileSync(join(dir,label+'.log'),(x.stdout||'')+(x.stderr||'')+(x.error?String(x.error):''));
@@ -22,7 +29,7 @@ function step(label,cmd,args){
 const major=Number(process.versions.node.split('.')[0]);
 if(major<22)throw new Error('Node.js >=22 required');
 step('importer',python,['tests/test_event_import.py']);
-step('core',node,['--test','tests/event-hub-projection.test.mjs','tests/event-menu-engine.test.mjs','tests/event-shopping-engine.test.mjs','tests/event-finance-engine.test.mjs','tests/event-ops-engine.test.mjs','tests/event-delivery-engine.test.mjs','tests/event-os-security.test.mjs']);
+step('core',node,['--test',...coreFiles]);
 if(step('install',npm,['ci'])){
  step('integration',npm,['test']);
  step('build',npm,['run','check']);

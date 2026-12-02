@@ -7,7 +7,8 @@
     "build": "node scripts/build.mjs",
     "check": "node --check api/index.js && node --check public/app.js && node scripts/build.mjs",
     "test": "node --experimental-test-module-mocks --test tests/*.test.mjs",
-    "test:browser": "npm run build && node --experimental-test-module-mocks --test tests/browser.mjs"
+    "test:browser": "npm run build && node --experimental-test-module-mocks --test tests/browser.mjs tests/event-os-browser.mjs",
+    "preview:local": "npm run build && node --experimental-test-module-mocks scripts/local-preview.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0",

@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,writeFile,mkdir,symlink,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {request} from 'node:http';
+import {startFixtureHTTP} from './fixture-http.mjs';
+test('fixture HTTP server is loopback-only, scopes assets, blocks providers and allows one-time admin entry',async t=>{
+ const dir=await mkdtemp(join(tmpdir(),'t27-http-test-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+ const root=join(dir,'dist');await mkdir(root);await writeFile(join(root,'index.html'),'<h1>Fixture</h1>');await writeFile(join(dir,'private.txt'),'PRIVATE');
+ let linked=true;try{await symlink(join(dir,'private.txt'),join(root,'outside.txt'));}catch(e){if(!['EPERM','EACCES','ENOSYS'].includes(e.code))throw e;linked=false;}
+ let calls=0;
+ const s=await startFixtureHTTP({root,initialize:async()=>({organizer:'fixture-jwt',handler:async(req,res)=>{calls++;res.status(200).json({body:req.body,query:req.query});}})});t.after(s.close);
+ const fetchPath=(path,options)=>fetch(s.origin+path,options);
+ assert.equal(await (await fetchPath('/')).text(),'<h1>Fixture</h1>');
+ if(linked)assert.equal((await fetchPath('/outside.txt')).status,403);
+ assert.equal((await fetchPath('/..%2fprivate.txt')).status,403);
+ assert.equal((await fetchPath('/api/public',{headers:{Origin:'https://outside.test'}})).status,403);
+ assert.equal((await fetchPath('/api/v2/guest/ai',{method:'POST',body:'{}'})).status,403);
+ assert.equal((await fetchPath('/api/auth/google')).status,403);
+ assert.equal((await fetchPath('/api/v2/admin/notifications/send',{method:'POST',body:'{}'})).status,403);
+ assert.equal((await fetchPath('/api/v2/guest/event-hub',{method:'POST',body:'not-json'})).status,400);
+ assert.equal(calls,0);
+ const api=await fetchPath('/api/v2/guest/event-hub?path=auth/google&fixture=yes',{method:'POST',body:'{"ok":true}'});
+ assert.equal(api.status,200);assert.deepEqual(await api.json(),{body:{ok:true},query:{fixture:'yes'}});
+ const login=await fetch(s.adminURL,{redirect:'manual'});assert.equal(login.status,303);assert.equal(login.headers.get('location'),'/#admin-event');assert.match(login.headers.get('set-cookie'),/troian_admin=fixture-jwt.*HttpOnly.*Secure/);
+ assert.equal((await fetch(s.adminURL,{redirect:'manual'})).status,403);
+ const forbidden=await new Promise((resolve,reject)=>{const req=request(s.origin,{headers:{Host:'outside.test'}},res=>{res.resume();resolve(res.statusCode);});req.on('error',reject);req.end();});assert.equal(forbidden,403);
+ assert.equal(calls,1);
+});

@@ -27,7 +27,7 @@ jobs:
       - name: Python importer
         run: python3 tests/test_event_import.py
       - name: Dependency-free engines and static contracts
-        run: node --test tests/event-hub-projection.test.mjs tests/event-menu-engine.test.mjs tests/event-shopping-engine.test.mjs tests/event-finance-engine.test.mjs tests/event-ops-engine.test.mjs tests/event-delivery-engine.test.mjs tests/event-os-security.test.mjs
+        run: node --test tests/event-hub-projection.test.mjs tests/event-menu-engine.test.mjs tests/event-shopping-engine.test.mjs tests/event-finance-engine.test.mjs tests/event-ops-engine.test.mjs tests/event-delivery-engine.test.mjs tests/event-os-security.test.mjs tests/fixture-http.test.mjs
       - name: Syntax check all active JavaScript
         run: find api server public -maxdepth 1 -name '*.js' -print0 | xargs -0 -n1 node --check
   integration:

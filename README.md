@@ -61,3 +61,7 @@ AppDeploy test data и не се създава migration workflow за него
 - Application: https://trojan-nu-liard.vercel.app/
 - Health: https://trojan-nu-liard.vercel.app/api/health
 - Vercel environment settings: https://vercel.com/egeorgievbgs-projects/trojan/settings/environment-variables
+
+### Local Event OS preview (synthetic only)
+
+After `npm ci`, run `npm run preview:local`. This builds the existing static frontend, binds only to 127.0.0.1 and initializes an in-memory PGlite fixture with synthetic surveys, a validated synthetic plan and ordinary guest invitations. The terminal prints local links, including a one-time organizer login. Separate browser profiles isolate guest cookies. External delivery/AI/OAuth paths are disabled; no private import, real database or deployment is used. Ctrl+C discards the fixture. The full browser command includes both the legacy and all-module Event Hub smoke tests.
