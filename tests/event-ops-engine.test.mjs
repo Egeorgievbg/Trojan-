@@ -28,3 +28,12 @@ test('operational warnings are derived, not readiness guesses',()=>{
  const s=operationalSummary(w,ctx,'2027-01-01T10:00');
  assert.equal(s.conflicts.length,2);assert.equal(s.overdue.length,2);assert.equal(s.unverified,1);assert.equal(s.remainingProducts,null);assert.equal(s.readiness[0].coverageUnknown,true);assert.equal(s.readiness[0].uncheckedEquipment,1);
 });
+
+test('assigned planned tasks are accepted only by the assigned family; stale meal links are blocked',()=>{
+ let w=create(emptyWorkspace(),'tasks',ids[0],{...task,owner:'a'});
+ assert.throws(()=>action(w,ids[0],1,'claim',b));
+ w=action(w,ids[0],1,'claim',a);assert.equal(w.tasks[0].status,'claimed');
+ w=action(w,ids[0],2,'release',a);assert.equal(w.tasks[0].owner,null);assert.equal(w.tasks[0].status,'planned');
+ w.tasks[0].recipeId='removed';
+ assert.throws(()=>action(w,ids[0],3,'claim',a));
+});

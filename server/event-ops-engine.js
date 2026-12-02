@@ -70,6 +70,7 @@ export function changeWorkspace(state,op,actor,ctx,newId){
  if(op.kind==='import'){
   if(!admin||!ctx.plan||!ctx.version||w.importedVersion!==null||w.tasks.length||w.equipment.length||w.program.length)bad('Импортът изисква празен регистър и активен план.');
   const source=sourceProposals(ctx.plan,ctx.slots);
+  if(['tasks','equipment','program'].some(k=>source[k].length>250))bad('Прекалено голям оперативен импорт.');
   for(const k of ['tasks','equipment','program'])w[k]=source[k].map(x=>({...x,id:newId(),revision:1}));
   w.importedVersion=ctx.version;
  }else if(op.kind==='review-plan'){
@@ -90,7 +91,8 @@ export function changeWorkspace(state,op,actor,ctx,newId){
    }else if(op.kind==='task-action'&&k==='tasks'){
     if(admin||!old.approved)bad('Задачата не е достъпна за поемане.');
     let next;
-    if(op.action==='claim'&&old.status==='planned'&&!old.owner)next={owner:home,status:'claimed'};
+    if(['claim','done'].includes(op.action)&&(old.recipeId&&!Object.hasOwn(ctx.plan?.cards||{},old.recipeId)||old.productId&&!Object.hasOwn(ctx.plan?.products||{},old.productId)))bad('Връзката към менюто е остаряла.');
+    if(op.action==='claim'&&old.status==='planned'&&(!old.owner||old.owner===home))next={owner:home,status:'claimed'};
     else if(old.owner===home&&['claimed','doing','blocked'].includes(old.status)&&['doing','done','blocked','release'].includes(op.action))next=op.action==='release'?{owner:null,status:'planned'}:{status:op.action};
     else bad('Невалидно действие за задачата.');
     w[k][index]={...old,...next,revision:old.revision+1};
