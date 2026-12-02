@@ -2,3 +2,5 @@
 .event-menu-form{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid #486658}.event-menu-form label{display:grid;gap:6px}.event-menu-form input:not([type=checkbox]),.event-menu-form select{width:100%;padding:10px;color:#f5efdf;background:#0b241d;border:1px solid #698477;border-radius:8px;font:inherit}.event-menu-form label:has(input[type=checkbox]){display:flex;align-items:flex-start}.event-menu-editor{margin-top:10px}.event-menu-form button:disabled{opacity:.5}
 
 .event-shop-item{margin:12px 0}.event-shop-item p{margin:6px 0;font-size:.92rem}.event-shop-check{display:flex!important;align-items:flex-start;gap:8px}.event-shop-check input{width:auto!important;min-width:20px;min-height:20px}.event-shop-item strong{color:#f4d28e}
+
+.event-hub-metrics strong{overflow-wrap:anywhere}.event-hub-card details form[data-finance-action] label{font-size:.92rem}.event-hub-card details form[data-finance-action] input[type=checkbox]{width:auto!important;min-width:20px;min-height:20px}

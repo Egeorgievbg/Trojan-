@@ -48,3 +48,7 @@ Menu batch editing, calculation engine, proposal workflow and version activation
 ## Task 05 checkpoint
 
 Procurement engine, supply ledger, product claims, version-bound contribution conversions and mobile shopping/inventory/contribution views implemented. 26 synthetic assertions passed. Actual plan not activated, no migrations executed. Gate 05 not accepted; SQL/API/browser tests and complete reconciliation remain outstanding. Next: financial settlement using non-void purchase cents as source, not a duplicate expense entry.
+
+## Task 06 checkpoint
+
+Integer-cent settlement, versioned financial policies, purchase-derived costs, additional expenses, contribution valuation, direct confirmed transfers and budget dashboard implemented. 32 synthetic engine assertions passed. CI now reports failures, with job log retrieval returning 404; root cause unresolved. Gate 06 not accepted. No production writes, migration, activation, merge or deployment. Next: Task 07 operational tasks, kitchen timeline, equipment and program.
