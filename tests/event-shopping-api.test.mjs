@@ -20,6 +20,9 @@ test('shopping API uses household session, idempotency, claims and void audit',a
   assert.equal(r.status,200);return r.headers['Set-Cookie'][0].split(';')[0];
  }
  const a=await join('household-a'),b=await join('household-b'),admin='troian_admin='+organizer;
+ assert.equal((await req('admin/purchase',{},admin)).status,409);
+ assert.equal((await req('admin/menu',{},admin)).status,409);
+ assert.equal((await req('admin/shopping.csv',undefined,admin)).status,409);
  assert.equal((await req('guest/shopping-center')).status,401);
  const entry={id:'00000000-0000-4000-8000-000000000001',revision:1,householdId:'household-b',productId:product,unit:'g',kind:'purchase',quantity:200,costCents:100,date:'2026-12-30',store:'Fixture store',payer:'Private payer',note:'Private note',separate:true};
  assert.equal((await req('guest/supply-add',entry,a)).status,200);

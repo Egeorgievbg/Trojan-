@@ -465,6 +465,12 @@ export async function handleV2(req, res, path, db, dependencies) {
   }
   if (path === 'admin/event') return json(res, 200, { event: await saveEvent(db, body) });
 
+  // Once Event OS is active, legacy menu/purchase mutations and stale exports are disabled.
+  if (['admin/menu','admin/purchase','admin/shopping.csv'].includes(path)) {
+    const [schema]=await db`SELECT to_regclass('public.t27_event_plan_state') IS NOT NULL AS ready`;
+    if(schema?.ready){const [active]=await db`SELECT active_version_id IS NOT NULL AS active FROM t27_event_plan_state WHERE id=1`;
+      if(active?.active)return json(res,409,{message:'Използвай Event Hub за активния организационен план и покупки.'});}
+  }
   const plan = await planner(db, settings, legacyRecipes);
   if (path === 'admin/shopping.csv') {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');

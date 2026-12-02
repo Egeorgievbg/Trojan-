@@ -54,11 +54,11 @@ export function mountEventHub({app,onHome,role='guest'}) {
     catch(problem){if(!instance.alive()||g!==generation)return;error=problem;}
     finally{if(instance.alive()&&g===generation){loading=false;render(true);}}
   }
-  async function loadShop(){if(shopBusy)return;shopBusy=true;try{shopData=await partyApi(role+'/shopping-center');menuMessage='';}catch(problem){shopData=null;menuMessage=problem.message;}finally{shopBusy=false;if(instance.alive())render();}}
+  async function loadShop(){if(shopBusy||shopDirty)return;shopBusy=true;try{const result=await partyApi(role+'/shopping-center');if(!shopDirty&&instance.alive()){shopData=result;menuMessage='';}}catch(problem){if(!shopDirty){shopData=null;menuMessage=problem.message;}}finally{shopBusy=false;if(instance.alive()&&!shopDirty&&['shopping','inventory','contributions'].includes(tab))render();}}
   instance.of(app,'click',async event=>{
     const b=event.target.closest('button[data-hub-tab],button[data-hub-day],button[data-hub-action]');
     if(!b||!b.closest('.event-hub'))return;
-    if(b.dataset.hubTab&&modules.some(([id])=>id===b.dataset.hubTab)){tab=b.dataset.hubTab;render();if(['shopping','contributions','inventory'].includes(tab)&&!shopData)void loadShop();app.querySelector('.event-hub-body h2')?.setAttribute('tabindex','-1');app.querySelector('.event-hub-body h2')?.focus();return;}
+    if(b.dataset.hubTab&&modules.some(([id])=>id===b.dataset.hubTab)){if(shopBusy&&shopDirty)return;if(shopDirty&&!confirm('Има незаписани данни. Да сменя ли модула?'))return;shopDirty=false;tab=b.dataset.hubTab;render();if(['shopping','contributions','inventory'].includes(tab)&&!shopData)void loadShop();app.querySelector('.event-hub-body h2')?.setAttribute('tabindex','-1');app.querySelector('.event-hub-body h2')?.focus();return;}
     if(b.dataset.hubDay){selectedDay=b.dataset.hubDay;render();[...app.querySelectorAll('[data-hub-day]')].find(x=>x.dataset.hubDay===selectedDay)?.focus();return;}
     if(b.dataset.hubAction==='menu-meta'){if(menuBusy)return;menuBusy=true;try{menuMeta=await partyApi(role==='admin'?'admin/menu-versions':'guest/menu-requests');menuMessage='';}catch(problem){menuMessage=problem.message;}finally{menuBusy=false;render();}return;}
     if(b.dataset.hubAction==='shop-load')return loadShop();
