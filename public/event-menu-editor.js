@@ -24,6 +24,7 @@ export async function menuAction(role,form){
  if(a==='preview')return partyApi('admin/menu-preview?id='+encodeURIComponent(fields.version));
  const body={revision:Number(fields.revision),reviewed};
  if(a==='edit'||a==='propose')body.operation={kind:fields.kind,recipeId:fields.recipeId,productId:fields.productId,quantity:Number(fields.quantity||0),percent:Number(fields.percent||0),slot:fields.slot};
+ if(a==='propose'){if(!form.dataset.requestId)form.dataset.requestId=crypto.randomUUID();body.requestId=form.dataset.requestId;}
  if(a==='activate')body.version=fields.version;
  if(a==='resolve'){body.id=fields.id;body.decision=fields.decision;}
  return partyApi(role+'/menu-'+a,body);

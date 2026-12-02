@@ -21,13 +21,13 @@ export function sourceProposals(payload,slots){
  }
  for(const [i,r] of table('Инвентар',['Артикул','Статус','Кой носи/купува']).entries()){
   if(typeof r[0]!=='string'||!r[0].trim())continue;
-  equipment.push({source:'equipment:'+i,title:r[0].slice(0,250),quantity:null,location:'',owner:null,responsible:null,status:'unchecked',note:'',sourceNote:[r[1],r[2]].filter(Boolean).join(' · ').slice(0,350)});
+  equipment.push({source:'equipment:'+i,title:r[0].slice(0,250),quantity:null,location:'',owner:null,responsible:null,status:'unchecked',shared:false,note:'',sourceNote:[r[1],r[2]].filter(Boolean).join(' · ').slice(0,350)});
  }
  for(const [i,r] of table('Програма',['Дата','Час','Занимание','Бележка']).entries()){
   if(typeof r[2]!=='string'||!r[2].trim())continue;
   const d=sourceDay(r[0]),start=clock(r[1])?r[1]:null;
   const linked=slots.find(s=>s.day===d&&payload.meals?.[s.id]?.time===start&&/вечеря|закуска|обяд|хапване/i.test(r[2]));
-  program.push({source:'program:'+i,title:r[2].slice(0,250),day:d,start,end:null,mealId:linked?.id||null,owner:null,approved:false,dependsOn:[],note:String(r[3]||'').slice(0,350)});
+  program.push({source:'program:'+i,title:r[2].slice(0,250),day:d,start,end:null,mealId:linked?.id||null,owner:null,approved:false,dependsOn:[],note:'',sourceNote:String(r[3]||'').slice(0,350)});
  }
  return {tasks,equipment,program,decisionCount:Array.isArray(n['Решения'])?Math.max(0,n['Решения'].length-1):0};
 }
@@ -45,7 +45,7 @@ function item(kind,b,ctx){
   const quantity=b.quantity==null||b.quantity===''?null:b.quantity;
   if(quantity!==null&&(!Number.isSafeInteger(quantity)||quantity<1||quantity>10000))bad('Невалидно количество оборудване.');
   if(!['unchecked','available','missing','bring'].includes(b.status)||b.status==='available'&&quantity===null)bad('Невалидна проверка на оборудване.');
-  return {title,quantity,location:text(b.location||'',150),owner:household(b.owner,ctx),responsible:household(b.responsible,ctx),status:b.status,note:text(b.note||'',350)};
+  return {title,quantity,location:text(b.location||'',150),owner:household(b.owner,ctx),responsible:household(b.responsible,ctx),status:b.status,shared:b.shared===true,note:text(b.note||'',350)};
  }
  const timing=span(b),owner=household(b.owner,ctx),mealId=link(b.mealId,ctx.slots.map(s=>s.id));
  if(kind==='program')return {title,...timing,owner,mealId,approved:b.approved===true,dependsOn:ids(b.dependsOn||[]),note:text(b.note||'',350)};
@@ -123,4 +123,14 @@ export function operationalSummary(w,ctx,nowLocal,procurement=null){
  const taskMap=new Map(w.tasks.map(t=>[t.id,t]));
  for(const t of timed)for(const id of t.dependsOn){const p=taskMap.get(id);if(p?.day&&p.end&&p.day+'T'+p.end>t.day+'T'+t.start)warnings.push({type:'dependency-time',a:id,b:t.id});}
  return {total:active.length,done:active.filter(t=>t.status==='done').length,proposed:open.filter(t=>!t.approved).length,unassigned:active.filter(t=>!t.owner).length,blocked:active.filter(t=>t.status==='blocked').length,overdue,unverified,uncertainDuration,conflicts,warnings,stale,staleLinks,archivedOwners,remainingProducts:procurement?procurement.items.filter(i=>i.remaining>0).length:null,readiness};
+}
+
+// Imported rows may contain private dietary/household information. Approval publishes
+// a task/program; equipment needs a separate explicit sharing review.
+export function projectOperations(w,role){
+ if(role==='admin')return w;
+ const tasks=w.tasks.filter(t=>t.approved===true),equipment=w.equipment.filter(e=>e.shared===true),program=w.program.filter(p=>p.approved===true);
+ const taskIds=new Set(tasks.map(t=>t.id)),equipmentIds=new Set(equipment.map(e=>e.id));
+ const safe=x=>{const {sourceNote,source,...row}=x;return row;};
+ return {...w,tasks:tasks.map(t=>({...safe(t),dependsOn:t.dependsOn.filter(id=>taskIds.has(id)),resources:t.resources.filter(id=>equipmentIds.has(id)),hiddenDependencies:t.dependsOn.filter(id=>!taskIds.has(id)).length,hiddenResources:t.resources.filter(id=>!equipmentIds.has(id)).length})),equipment:equipment.map(safe),program:program.map(p=>({...safe(p),dependsOn:p.dependsOn.filter(id=>taskIds.has(id))}))};
 }

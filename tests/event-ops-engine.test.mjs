@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {emptyWorkspace,sourceProposals,changeWorkspace,operationalSummary} from '../server/event-ops-engine.js';
+import {emptyWorkspace,sourceProposals,changeWorkspace,operationalSummary,projectOperations} from '../server/event-ops-engine.js';
 const ids=Array.from({length:20},(_,i)=>'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'));
 const ctx={homes:[{id:'a'},{id:'b'}],version:'1',slots:[{id:'meal',day:'2026-12-31'}],plan:{meals:{meal:{time:'20:00'}},cards:{},products:{},notes:{'График':[['Дата','Начало','Край','Дейност','Предложен отговорник','Зависимост'],['31.12','18:00','19:00','Fixture cook','Fixture owner','Fixture resource'],['29–30.12','-','-','Fixture range',null,null]],'Инвентар':[['Артикул','Статус','Кой носи/купува'],['Fixture oven','За проверка',null]],'Програма':[['Дата','Час','Занимание','Бележка'],['31.12','20:00','Вечеря','Fixture note']]}}};
 const admin={role:'admin'},a={role:'guest',householdId:'a'},b={role:'guest',householdId:'b'};
@@ -36,4 +36,18 @@ test('assigned planned tasks are accepted only by the assigned family; stale mea
  w=action(w,ids[0],2,'release',a);assert.equal(w.tasks[0].owner,null);assert.equal(w.tasks[0].status,'planned');
  w.tasks[0].recipeId='removed';
  assert.throws(()=>action(w,ids[0],3,'claim',a));
+});
+
+test('unreviewed imported operations are admin-only; guest references cannot reveal hidden titles',()=>{
+ let i=0;let w=changeWorkspace(emptyWorkspace(),{kind:'import'},admin,ctx,()=>ids[i++]);
+ assert.equal(projectOperations(w,'guest').tasks.length,0);
+ assert.equal(projectOperations(w,'guest').equipment.length,0);
+ assert.equal(projectOperations(w,'guest').program.length,0);
+ assert.equal(projectOperations(w,'admin').tasks.length,2);
+ const hidden=w.tasks[0].id,eq=w.equipment[0].id;
+ w=create(w,'tasks',ids[9],{...task,dependsOn:[hidden],resources:[eq]});
+ const guest=projectOperations(w,'guest');
+ assert.equal(guest.tasks.length,1);assert.equal(guest.tasks[0].dependsOn.length,0);
+ assert.equal(guest.tasks[0].resources.length,0);assert.equal(guest.tasks[0].hiddenDependencies,1);
+ assert.equal(guest.tasks[0].hiddenResources,1);assert.equal(guest.tasks[0].sourceNote,undefined);
 });

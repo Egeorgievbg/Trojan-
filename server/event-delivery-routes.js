@@ -89,12 +89,12 @@ export async function handleDelivery(db,path,b,a){
  if(action==='group-chat'){
   const messages=await db`SELECT m.id::text,m.sender_role,h.title AS family,m.body,m.context_kind,m.context_id,m.created_at FROM t27_event_group_messages m LEFT JOIN households h ON h.id=m.household_id ORDER BY m.created_at DESC,m.id DESC LIMIT 100`;
   const [ops]=await db`SELECT payload FROM t27_event_ops_state WHERE id=1`;
-  return {messages:messages.reverse(),tasks:(ops?.payload?.tasks||[]).map(t=>({id:t.id,title:t.title})),meals:MEALS.map(m=>({id:m.id,title:m.title+' · '+m.day}))};
+  return {messages:messages.reverse(),tasks:(ops?.payload?.tasks||[]).filter(t=>t.approved===true).map(t=>({id:t.id,title:t.title})),meals:MEALS.map(m=>({id:m.id,title:m.title+' · '+m.day}))};
  }
  if(action==='group-send'){
   const body=clean(b.body,1200),kind=b.contextKind,id=clean(b.contextId??'',100),home=admin?null:a.householdId;
   if(!uuid(b.id)||!body||!['general','task','meal'].includes(kind)||kind==='general'&&id||kind==='meal'&&!MEALS.some(m=>m.id===id))err(400,'Невалидно съобщение.');
-  if(kind==='task'){const [r]=await db`SELECT EXISTS(SELECT 1 FROM t27_event_ops_state CROSS JOIN LATERAL jsonb_array_elements(payload->'tasks') t WHERE t->>'id'=${id}) AS exists`;if(!r?.exists)err(400,'Задачата липсва.');}
+  if(kind==='task'){const [r]=await db`SELECT EXISTS(SELECT 1 FROM t27_event_ops_state CROSS JOIN LATERAL jsonb_array_elements(payload->'tasks') t WHERE t->>'id'=${id} AND t->>'approved'='true') AS exists`;if(!r?.exists)err(400,'Задачата липсва.');}
   const replay=async()=>{const [r]=await db`SELECT household_id,sender_role,body,context_kind,context_id FROM t27_event_group_messages WHERE id=${b.id}::uuid`;if(!r)return false;if(r.household_id!==home||r.sender_role!==a.role||r.body!==body||r.context_kind!==kind||r.context_id!==id)err(409,'Идентификаторът вече е използван.');return true;};
   if(await replay())return {ok:true,replayed:true};
   const [quota]=await db`SELECT count(*)::int AS total FROM t27_event_group_messages WHERE household_id IS NOT DISTINCT FROM ${home}::text AND sender_role=${a.role} AND created_at>now()-interval '1 minute'`;

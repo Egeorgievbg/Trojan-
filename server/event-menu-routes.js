@@ -1,4 +1,5 @@
 import {randomUUID,createHash} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 import {MEALS} from '../public/event-catalog.js';
 import {projectPlan} from './event-hub.js';
 import {calculatePlan,applyOperation,normalizeOperation,validateActivation} from './event-menu-engine.js';
@@ -54,13 +55,18 @@ export async function handleEventMenu(db,path,body,query,actor){
   const activeMembers=await members(db).catch(e=>{if(e.status===409)return [];throw e;});
   return {id:v.id,plan:projectPlan(v.payload,MEALS,activeMembers),calculated,warnings,coverageReviewRequired:true};
  }
+ if(path==='guest/menu-propose'){
+  if(!uuid(body.requestId))err(400,'Липсва идентификатор на предложението.');
+  const [prior]=await db`SELECT household_id,base_revision,operation FROM t27_event_change_requests WHERE id=${body.requestId}::uuid`;
+  if(prior){if(prior.household_id!==actor.householdId||prior.base_revision!==body.revision||!isDeepStrictEqual(prior.operation,normalizeOperation(body.operation)))err(409,'Идентификаторът вече е използван.');return {ok:true,id:body.requestId,replayed:true};}
+ }
  if(!rev(body.revision)||body.revision!==current.revision)err(409,'Планът е променен. Обнови страницата.');
  if(path==='guest/menu-propose'){
   if(!current.payload)err(409,'Няма активен план.');
   const operation=normalizeOperation(body.operation);applyOperation(current.payload,operation,MEALS,newId());
-  const requestId=randomUUID();
-  const [r]=await db`INSERT INTO t27_event_change_requests(id,household_id,base_revision,operation) SELECT ${requestId}::uuid,${actor.householdId},revision,${JSON.stringify(operation)}::jsonb FROM t27_event_plan_state WHERE id=1 AND revision=${current.revision} AND EXISTS (SELECT 1 FROM households WHERE id=${actor.householdId} AND archived_at IS NULL) RETURNING id::text`;
-  if(!r)err(409,'Планът е променен.');return {ok:true,id:r.id};
+  const requestId=body.requestId;
+  const [r]=await db`INSERT INTO t27_event_change_requests(id,household_id,base_revision,operation) SELECT ${requestId}::uuid,${actor.householdId},revision,${JSON.stringify(operation)}::jsonb FROM t27_event_plan_state WHERE id=1 AND revision=${current.revision} AND EXISTS (SELECT 1 FROM households WHERE id=${actor.householdId} AND archived_at IS NULL) ON CONFLICT(id) DO NOTHING RETURNING id::text`;
+  if(!r){const [prior]=await db`SELECT household_id,base_revision,operation FROM t27_event_change_requests WHERE id=${requestId}::uuid`;if(prior?.household_id===actor.householdId&&prior.base_revision===current.revision&&isDeepStrictEqual(prior.operation,operation))return {ok:true,id:requestId,replayed:true};err(409,'Планът или предложението са променени.');}return {ok:true,id:r.id};
  }
  if(path==='admin/menu-resolve'&&body.decision==='reject'){
   if(!uuid(body.id))err(400,'Невалидно предложение.');return transition(db,current,null,actor.email,'reject',body.id);

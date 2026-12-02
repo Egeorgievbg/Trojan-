@@ -23,9 +23,9 @@ function editor(d,k,x={}){
  const existing=!!x.id;
  let body=h('entity',k)+h('id',x.id)+h('revision',x.revision)+field('Заглавие',input('title',x.title,'text','required maxlength="250"'));
  if(k==='equipment'){
-  body+=field('Проверено количество (празно = неизвестно)',input('quantity',x.quantity,'number','min="1" max="10000"'))+field('Статус',select('status',Object.entries(eqStates),x.status||'unchecked'))+field('Местоположение',input('location',x.location,'text','maxlength="150"'))+field('Собственик',select('owner',homes(d),x.owner||''))+field('Кой отговаря',select('responsible',homes(d),x.responsible||''))+field('Бележка',input('note',x.note,'text','maxlength="350"'));
+  body+=field('Проверено количество (празно = неизвестно)',input('quantity',x.quantity,'number','min="1" max="10000"'))+field('Статус',select('status',Object.entries(eqStates),x.status||'unchecked'))+field('Местоположение',input('location',x.location,'text','maxlength="150"'))+field('Собственик',select('owner',homes(d),x.owner||''))+field('Кой отговаря',select('responsible',homes(d),x.responsible||''))+field('Бележка',input('note',x.note,'text','maxlength="350"'))+check('shared',x.shared,'Прегледах за лични данни; покажи на всички семейства');
  }else{
-  body+=field('Дата',date('day',x.day))+field('Начало',time('start',x.start))+field('Край',time('end',x.end))+field('Отговорник',select('owner',homes(d),x.owner||''))+field('Хранене',select('mealId',meals(d),x.mealId||''))+check('approved',x.approved,'Одобрено от организатора')+details('Зависими задачи',refs('dependsOn',d.tasks.filter(t=>t.id!==x.id).map(t=>[t.id,t.title]),x.dependsOn));
+  body+=field('Дата',date('day',x.day))+field('Начало',time('start',x.start))+field('Край',time('end',x.end))+field('Отговорник',select('owner',homes(d),x.owner||''))+field('Хранене',select('mealId',meals(d),x.mealId||''))+check('approved',x.approved,'Одобрено и прегледано за общо публикуване')+details('Зависими задачи',refs('dependsOn',d.tasks.filter(t=>t.id!==x.id).map(t=>[t.id,t.title]),x.dependsOn));
   if(k==='tasks'){
    body+=field('Описание',input('description',x.description,'text','maxlength="500"'))+field('Категория',select('category',Object.entries(cats),x.category||'preparation'))+field('Приоритет',select('priority',Object.entries(priorities),x.priority||'normal'))+field('Статус',select('status',Object.entries(states),x.status||'planned'))+field('Краен срок – дата',date('dueDay',x.dueDay))+field('Краен срок – час',time('dueTime',x.dueTime))+field('Рецепта',select('recipeId',[['','Без връзка'],...d.recipes.map(r=>[r.id,r.title])],x.recipeId||''))+field('Продукт',select('productId',[['','Без връзка'],...d.products.map(p=>[p.id,p.title])],x.productId||''))+details('Необходимо оборудване',refs('resources',d.equipment.map(q=>[q.id,q.title]),x.resources));
   }else body+=field('Бележка',input('note',x.note,'text','maxlength="350"'))+'<p>Ако е свързано с хранене, датата и началният час се определят от менюто.</p>';
@@ -44,7 +44,7 @@ function taskCard(t,d,role){
  return '<article class="event-hub-card event-ops-item"><h3>'+e(t.title)+'</h3><p class="event-ops-meta">'+e(t.approved?states[t.status]:'Предложение · чака одобрение')+' · '+e(cats[t.category])+' · '+e(priorities[t.priority])+'</p><p>'+e(span(t))+' · '+e(duration(t))+'</p><p>Отговорник: '+e(name(d,t.owner))+'</p>'+
  (t.dueDay?'<p>Срок: '+e(t.dueDay+' '+(t.dueTime||''))+'</p>':'')+(s.overdue.includes(t.id)?'<p role="alert">Просрочена задача</p>':'')+
  (s.staleLinks.includes(t.id)?'<p role="alert">Връзката към менюто е остаряла.</p>':'')+(t.description?'<p>'+e(t.description)+'</p>':'')+
- (dep.length?'<p>Зависимости: '+e(dep.join(', '))+'</p>':'')+(eq.length?'<p>Оборудване: '+e(eq.join(', '))+'</p>':'')+
+ (t.hiddenDependencies||t.hiddenResources?'<p role="alert">Има непубликувани зависимости или оборудване; уточни с организатора.</p>':'')+(dep.length?'<p>Зависимости: '+e(dep.join(', '))+'</p>':'')+(eq.length?'<p>Оборудване: '+e(eq.join(', '))+'</p>':'')+
  (role==='admin'&&t.sourceNote?'<p>Оригинално предложение: '+e(t.sourceNote)+'</p>':'')+(role==='admin'?editor(d,'tasks',t):taskButtons(t,d))+'</article>';
 }
 function filters(d,v){
@@ -60,10 +60,10 @@ export function opsView(d,role,tab,filter={}){
  const importBox=admin&&d.sourceCounts&&d.importedVersion===null&&!d.tasks.length&&!d.equipment.length&&!d.program.length?'<p>Частният план съдържа '+e(d.sourceCounts.tasks)+' задачи, '+e(d.sourceCounts.equipment)+' позиции оборудване, '+e(d.sourceCounts.program)+' програмни предложения и '+e(d.sourceCounts.decisions)+' въпроса за уточняване. Импортът не потвърждава ангажименти.</p>'+form('import','','Зареди предложенията'):'';
  const review=s.stale?'<p role="alert">Менюто е променено. Провери сроковете, задачите и оборудването.</p>'+(admin?form('review-plan',check('reviewed',false,'Прегледах всички връзки и актуалността на графика.'),'Потвърди проверката'):''):'';
  const top=importBox+review+'<div class="event-hub-metrics">'+metric(s.total?Math.round(s.done*100/s.total)+'% ('+s.done+'/'+s.total+')':'—','Завършени одобрени задачи')+metric(s.proposed,'Предложения')+metric(s.unassigned,'Без отговорник')+metric(s.overdue.length,'Просрочени')+metric(s.blocked,'Блокирани')+metric(s.unverified,'Непотвърдено оборудване')+metric(s.remainingProducts,'Оставащи продуктови позиции')+metric(s.conflicts.length,'Потенциални застъпвания')+metric(s.uncertainDuration,'Неуточнено време')+metric(s.archivedOwners.length,'Неактивни отговорници')+metric(s.staleLinks.length,'Остарели връзки')+'</div>';
- if(tab==='equipment')return top+(admin?editor(d,'equipment'):'')+d.equipment.map(x=>'<article class="event-hub-card"><h3>'+e(x.title)+'</h3><p>'+e(eqStates[x.status])+' · '+e(x.quantity==null?'Количество за проверка':x.quantity+' бр.')+'</p><p>'+e(x.location||'Местоположение за проверка')+' · Отговорник: '+e(name(d,x.responsible))+'</p><p>'+e(x.note||'')+'</p>'+(admin?editor(d,'equipment',x):'')+'</article>').join('');
+ if(tab==='equipment')return top+(admin?editor(d,'equipment'):'')+d.equipment.map(x=>'<article class="event-hub-card"><h3>'+e(x.title)+'</h3><p>'+e(eqStates[x.status])+' · '+e(x.quantity==null?'Количество за проверка':x.quantity+' бр.')+'</p><p>'+e(x.location||'Местоположение за проверка')+' · Отговорник: '+e(name(d,x.responsible))+'</p><p>'+e(x.note||'')+'</p>'+(admin?'<p>'+e(x.shared?'Споделено':'Само организатор')+'</p>'+editor(d,'equipment',x):'')+'</article>').join('');
  if(tab==='program'){
   const linked=d.program.filter(p=>p.mealId),other=d.program.filter(p=>!p.mealId),timeline=[...d.meals.map(m=>({day:m.day,start:m.time,title:m.title,meal:m,annotations:linked.filter(p=>p.mealId===m.id)})),...other].sort((a,b)=>(a.day||'9999').localeCompare(b.day||'9999')||(a.start||'99').localeCompare(b.start||'99'));
-  return top+(admin?editor(d,'program'):'')+timeline.map(x=>'<article class="event-hub-card"><h3>'+e(x.title)+'</h3><p>'+e(span(x))+' · '+e(x.meal?(d.active?'Хранене от активното меню':'Час за уточнение'):x.approved?'Одобрено':'Предложение')+'</p>'+(x.meal?x.annotations.map(p=>'<p>'+e(p.title)+' · '+e(p.approved?'Одобрена бележка':'Предложение')+' · '+e(p.note||'')+'</p>'+(admin?editor(d,'program',p):'')).join(''):'<p>'+e(x.note||'')+'</p>'+(admin?editor(d,'program',x):''))+'</article>').join('');
+  return top+(admin?editor(d,'program'):'')+timeline.map(x=>'<article class="event-hub-card"><h3>'+e(x.title)+'</h3><p>'+e(span(x))+' · '+e(x.meal?(d.active?'Хранене от активното меню':'Час за уточнение'):x.approved?'Одобрено':'Предложение')+'</p>'+(x.meal?x.annotations.map(p=>'<p>'+e(p.title)+' · '+e(p.approved?'Одобрена бележка':'Предложение')+' · '+e(p.note||'')+'</p>'+(admin?editor(d,'program',p):'')).join(''):'<p>'+e(x.note||'')+'</p>'+(admin?(x.sourceNote?'<p>Частно предложение: '+e(x.sourceNote)+'</p>':'')+editor(d,'program',x):''))+'</article>').join('');
  }
  if(tab==='family'){
   const mine=d.tasks.filter(t=>t.owner===d.ownHouseholdId&&t.owner!==null&&t.status!=='cancelled');
@@ -86,7 +86,7 @@ export async function opsAction(role,form,d){
   if(kind==='task-action')op.action=b.action;
   else {
    const value={...b,approved:fd.has('approved'),dependsOn:fd.getAll('dependsOn'),resources:fd.getAll('resources')};
-   if(b.entity==='equipment')value.quantity=b.quantity===''?null:Number(b.quantity);
+   if(b.entity==='equipment'){value.quantity=b.quantity===''?null:Number(b.quantity);value.shared=fd.has('shared');}
    op.value=value;
   }
  }

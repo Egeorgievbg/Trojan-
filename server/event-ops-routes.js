@@ -3,7 +3,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {MEALS} from '../public/event-catalog.js';
 import {uuid} from './event-shopping-engine.js';
 import {handleShopping} from './event-shopping-routes.js';
-import {changeWorkspace,sourceProposals,operationalSummary} from './event-ops-engine.js';
+import {changeWorkspace,sourceProposals,operationalSummary,projectOperations} from './event-ops-engine.js';
 const error=(status,message)=>{throw Object.assign(new Error(message),{status});};
 const actorKey=a=>a.role==='admin'?'admin:'+a.email:'guest:'+a.householdId;
 function localMinute(){
@@ -17,14 +17,14 @@ async function snapshot(db){
 }
 function context(r){return {homes:r.homes,plan:r.plan,version:r.version,slots:MEALS};}
 async function projection(db,r,actor){
- const admin=actor.role==='admin',ctx=context(r),w=r.workspace;
+ const admin=actor.role==='admin',ctx=context(r),w=projectOperations(r.workspace,actor.role);
  let procurement=null;
  try{
   const result=await handleShopping(db,actor.role+'/shopping-center',{},actor);
   if(result.revision===r.plan_revision)procurement=result.calculation;
  }catch(e){if(e.status!==503)throw e;}
  const summary=operationalSummary(w,ctx,localMinute(),procurement);
- const publicRow=x=>{const {sourceNote,...row}=x;return admin?x:row;};
+ const publicRow=x=>x;
  const program=w.program.map(p=>{
   const slot=MEALS.find(s=>s.id===p.mealId);
   return {...publicRow(p),...(slot?{day:slot.day,start:r.plan?.meals?.[slot.id]?.time||null,end:null}:{} )};
