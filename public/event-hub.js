@@ -23,7 +23,7 @@ function metric(n,label){return '<div><strong>'+e(n)+'</strong><span>'+e(label)+
 export function mountEventHub({app,onHome,role='guest'}) {
   const instance=partyInstance(app);
   let data=null, error=null, loading=true, tab='overview', generation=0, selectedDay='', menuMeta=null, preview=null, menuMessage='', menuBusy=false, shopData=null, shopBusy=false, shopFilter={}, shopDirty=false, financeData=null, financeBusy=false, financeDirty=false, opsData=null, opsBusy=false, opsDirty=false, opsFilter={};
-  let deliveryData=null,deliveryBusy=false,deliveryDirty=false,unread=null;
+  let deliveryData=null,deliveryBusy=false,deliveryDirty=false,unread=null,inboxBusy=false;
   const deliveryTabs=['inbox','decisions','chat','exports'];
   const opsTabs=['tasks','timeline','equipment','program','family'];
   const surveyUrl=role==='admin'?'/#admin':'/#survey';
@@ -52,18 +52,19 @@ export function mountEventHub({app,onHome,role='guest'}) {
     if(!instance.alive())return;
     const body=loading?'<p role="status">Зарежда се…</p>':error?'<p role="alert">'+e(error.message)+'</p><button data-hub-action="reload" type="button">Опитай отново</button>'+ (error.status===401?'<a class="event-hub-link" href="'+(role==='admin'?'/api/auth/google':'/#survey')+'">'+(role==='admin'?'Вход с Google':'Към семейния вход')+'</a>':''):view();
     app.innerHTML='<main class="event-hub"><header class="event-hub-top"><a href="/">ТРОЯН · 2027</a><a href="'+surveyUrl+'">'+(role==='admin'?'Организатор':'Анкета')+'</a></header><section class="event-hub-hero"><p>31.12.2026 – 03.01.2027</p><h1 tabindex="-1">Организация на празника</h1><p>'+e(data?.family?.title||'Общ семеен център')+'</p></section>'+
-      (data&&!error?'<nav aria-label="Организационни модули" class="event-hub-nav">'+modules.map(([id,label])=>'<button type="button" data-hub-tab="'+id+'" aria-pressed="'+(tab===id)+'">'+e(label)+'</button>').join('')+'</nav><div class="event-hub-tools"><button type="button" data-hub-tab="inbox" aria-label="Известия">🔔 Известия'+(unread===null?'':' ('+e(unread)+')')+'</button><button type="button" data-hub-action="reload">Обнови</button>'+(role==='guest'?'<button type="button" data-hub-action="logout">Изход от семейния профил</button>':'')+'</div>':'')+'<section class="event-hub-body">'+(menuMessage?'<p role="status">'+e(menuMessage)+'</p>':'')+(data?.plan?.coverageReviewRequired?notice('Менюто е редактирано. Проверете индивидуалните порции и режими.'):'' )+body+'</section></main>';
+      (data&&!error?'<nav aria-label="Организационни модули" class="event-hub-nav">'+modules.map(([id,label])=>'<button type="button" data-hub-tab="'+id+'" aria-pressed="'+(tab===id)+'">'+e(label)+'</button>').join('')+'</nav><div class="event-hub-tools"><button type="button" data-hub-tab="inbox" data-inbox-bell aria-label="Известия">🔔 Известия'+(unread===null?'':' ('+e(unread)+')')+'</button><button type="button" data-hub-action="reload">Обнови</button>'+(role==='guest'?'<button type="button" data-hub-action="logout">Изход от семейния профил</button>':'')+'</div>':'')+'<section class="event-hub-body">'+(menuMessage?'<p role="status">'+e(menuMessage)+'</p>':'')+(data?.plan?.coverageReviewRequired?notice('Менюто е редактирано. Проверете индивидуалните порции и режими.'):'' )+body+'</section></main>';
     if(focus)app.querySelector('.event-hub h1')?.focus({preventScroll:true});
   }
   async function load(){
     const g=++generation;loading=true;error=null;data=null;render();
     try {const result=await partyApi(role+'/event-hub');if(!instance.alive()||g!==generation)return;data=result;}
     catch(problem){if(!instance.alive()||g!==generation)return;error=problem;}
-    finally{if(instance.alive()&&g===generation){loading=false;render(true);}}
+    finally{if(instance.alive()&&g===generation){loading=false;render(true);if(data&&!error)void refreshInboxBadge();}}
   }
   async function loadShop(){if(shopBusy||shopDirty)return;shopBusy=true;try{const result=await partyApi(role+'/shopping-center');if(!shopDirty&&instance.alive()){shopData=result;menuMessage='';}}catch(problem){if(!shopDirty){shopData=null;menuMessage=problem.message;}}finally{shopBusy=false;if(instance.alive()&&!shopDirty&&['shopping','inventory','contributions'].includes(tab))render();}}
   async function loadFinance(){if(financeBusy||financeDirty)return;financeBusy=true;try{const result=await partyApi(role+'/finance-center');if(instance.alive()&&!financeDirty){financeData=result;menuMessage='';}}catch(problem){if(!financeDirty){financeData=null;menuMessage=problem.message;}}finally{financeBusy=false;if(instance.alive()&&tab==='budget'&&!financeDirty)render();}}
   async function loadOps(){if(opsBusy||opsDirty)return;opsBusy=true;try{const result=await partyApi(role+'/ops-center');if(instance.alive()&&!opsDirty){opsData=result;menuMessage='';}}catch(problem){if(!opsDirty){opsData=null;menuMessage=problem.message;}}finally{opsBusy=false;if(instance.alive()&&opsTabs.includes(tab)&&!opsDirty)render();}}
+  async function refreshInboxBadge(){if(inboxBusy||deliveryBusy||!instance.alive())return;inboxBusy=true;try{const result=await partyApi(role+'/inbox');if(!instance.alive())return;unread=result.unread;const bell=app.querySelector('[data-inbox-bell]');if(bell){bell.textContent='🔔 Известия ('+unread+')';bell.setAttribute('aria-label','Известия, непрочетени '+unread);}}catch{/* Other modules remain usable before migration 010. */}finally{inboxBusy=false;}}
   async function loadDelivery(){if(deliveryBusy||deliveryDirty||tab==='exports')return;const selected=tab;deliveryBusy=true;try{const result=await partyApi(role+'/'+({inbox:'inbox',decisions:'decisions',chat:'group-chat'}[selected]));if(instance.alive()&&tab===selected&&!deliveryDirty){deliveryData=result;if(selected==='inbox')unread=result.unread;menuMessage='';}}catch(problem){if(!deliveryDirty){deliveryData=null;menuMessage=problem.message;}}finally{deliveryBusy=false;if(instance.alive()&&tab===selected&&!deliveryDirty)render();}}
   instance.of(app,'click',async event=>{
     const b=event.target.closest('button[data-hub-tab],button[data-hub-day],button[data-hub-action]');
@@ -88,7 +89,7 @@ export function mountEventHub({app,onHome,role='guest'}) {
   instance.of(app,'input',event=>{if(event.target.closest('form[data-delivery-action]'))deliveryDirty=true;});
   // Never poll over a pending form or a hidden page. Explicit reload remains available.
   instance.of(app,'input',event=>{if(event.target.closest('form[data-shopping-action]'))shopDirty=true;});
-  const refreshTimer=setInterval(()=>{if(!instance.alive())return;const editing=app.querySelector('.event-shop-item details[open], .event-hub-meal details[open], form[data-shopping-action] :focus');if(!document.hidden&&['shopping','inventory','contributions'].includes(tab)&&!shopBusy&&!menuBusy&&!shopDirty&&!editing)void loadShop();},30000);
+  const refreshTimer=setInterval(()=>{if(!instance.alive())return;if(!document.hidden&&data&&!error&&!deliveryBusy)void refreshInboxBadge();const editing=app.querySelector('.event-shop-item details[open], .event-hub-meal details[open], form[data-shopping-action] :focus');if(!document.hidden&&['shopping','inventory','contributions'].includes(tab)&&!shopBusy&&!menuBusy&&!shopDirty&&!editing)void loadShop();},30000);
   const dispose=instance.dispose.bind(instance);instance.dispose=()=>{clearInterval(refreshTimer);dispose();};
   load();return instance;
 }

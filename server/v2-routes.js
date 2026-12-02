@@ -512,7 +512,11 @@ export async function handleV2(req, res, path, db, dependencies) {
     if (!proposal || typeof approved !== 'boolean') invalid('Предложението вече не е налично.');
     const { householdId: home, household, approved: previous, ...snapshot } = proposal;
     if (approved) {
-      await db`INSERT INTO t27_contribution_acceptances(household_id, contribution_id, proposal)
+      const [dated]=await db`SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='t27_contribution_acceptances' AND column_name='accepted_at') AS ready`;
+      if(dated?.ready) await db`INSERT INTO t27_contribution_acceptances(household_id, contribution_id, proposal)
+        VALUES (${home}, ${contributionId}, ${JSON.stringify(snapshot)}::jsonb)
+        ON CONFLICT(household_id, contribution_id) DO UPDATE SET proposal=EXCLUDED.proposal,accepted_at=CASE WHEN t27_contribution_acceptances.proposal IS DISTINCT FROM EXCLUDED.proposal THEN now() ELSE t27_contribution_acceptances.accepted_at END`;
+      else await db`INSERT INTO t27_contribution_acceptances(household_id, contribution_id, proposal)
         VALUES (${home}, ${contributionId}, ${JSON.stringify(snapshot)}::jsonb)
         ON CONFLICT(household_id, contribution_id) DO UPDATE SET proposal = EXCLUDED.proposal`;
     } else {

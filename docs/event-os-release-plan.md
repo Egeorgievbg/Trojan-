@@ -62,3 +62,5 @@ Task 07 follow-up: 30 pure assertions passed, including assigned-task acceptance
 ## Task 08 checkpoint
 
 In-app inbox, private decision workflow, shared context chat and thirteen role-scoped CSV/print reports implemented. 25 pure assertions passed. No external delivery, production migration or deployment. CI still failed with inaccessible logs. Gate 08 unaccepted. Next: Task 09 integrated QA, security, data reconciliation and isolated preview.
+
+Task 08 follow-up: 43 pure assertions passed, including all report types and quantity/cents preservation. Badge refresh and exact contribution acceptance scope added. Release gate unchanged pending integration checks.

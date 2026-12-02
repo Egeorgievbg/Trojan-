@@ -29,3 +29,13 @@ test('CSV formula injection and export family scope',()=>{
  const shop={calculation:{items:[{title:'A',remaining:0},{title:'B',remaining:2}]}};
  assert.equal(reportRows('remaining',{shop}).length,2);
 });
+
+test('all thirteen reports tolerate empty datasets; monetary and quantity values are preserved',()=>{
+ for(const kind of ['menu','recipes','shopping','remaining','purchases','contributions','timeline','equipment','tasks','program','budget','settlement','summary'])assert.ok(reportRows(kind,{}).length>0);
+ const shop={calculation:{items:[{title:'Fixture',unit:'g',gross:1000,prepared:100,contributed:200,stock:300,purchased:100,remaining:300,packs:1,estimatedRemainingEUR:'2.40'}]}};
+ const line=reportRows('shopping',{shop})[1];assert.equal(line[7],300);assert.equal(line[9],'2.40');
+ const finance={calculation:{cashCents:1234,creditCents:300,remainingCents:240,forecastWithReserveCents:2000}};
+ const budget=reportRows('budget',{finance});
+ assert.equal(budget.find(r=>r[0]==='Платени')[1],1234);assert.equal(budget.find(r=>r[0]==='Непаричен принос')[1],300);
+ assert.throws(()=>reportRows('bad',{}));
+});
