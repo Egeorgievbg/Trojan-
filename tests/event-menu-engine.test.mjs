@@ -46,3 +46,12 @@ test('explicit reviewed public instructions are separate from private source and
  assert.equal(edited.cards[a].reviewed,false);
  assert.equal(edited.cards[a].public_instructions,'Reviewed steps');
 });
+
+test('release activation requires stable current survey revisions; stale finalized preference revisions are rejected',()=>{
+ const plan={...p,member_binding_households:{x:'home-a'},member_binding_revisions:{x:4}};
+ const member={id:'m',name:'Fixture',child:false,householdId:'home-a',surveyRevision:4,meals:['s1','s2']};
+ assert.equal(validateActivation(plan,slots,[member],{requireRevisionBindings:true}).totalEUR,'2.20');
+ assert.throws(()=>validateActivation(plan,slots,[{...member,surveyRevision:5}],{requireRevisionBindings:true}));
+ assert.throws(()=>validateActivation(p,slots,[member],{requireRevisionBindings:true}));
+ assert.throws(()=>validateActivation({...plan,member_binding_revisions:{x:0}},slots,[member],{requireRevisionBindings:true}));
+});

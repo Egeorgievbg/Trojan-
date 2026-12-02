@@ -6,3 +6,5 @@ Batch quantities are whole canonical units. Percentage scales round upward per u
 
 Tests: 14 pure engine assertions passed in JS isolate. SQL tests added but not executed; no CI runs, local git DNS unavailable, Neon branch limit blocked isolated test DB. Production unchanged. No real data committed. Run npm test and browser tests in isolated fixture environment before release.
 Task 09: guest proposals require stable request UUID with owner/revision/payload replay checks; failed mounted edits are retained. Activation supports verified stable household binding map and requires finalized current survey revisions. Original source labels remain unchanged. Actual private V2 validated outside Git.
+
+Release recovery: original recipe notes remain organizer-only. Organizers may explicitly publish edited public instructions/yield via a versioned operation; guests cannot submit or approve that operation. Quantity/copy/scale changes invalidate the recipe's public review. Strict activation requires stable household and current survey revision bindings. Individual coverage is withheld for stale/changed references.

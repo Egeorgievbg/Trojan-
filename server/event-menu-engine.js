@@ -74,19 +74,21 @@ export function applyOperation(payload,input,slots,newId){
  const c=calculatePlan(p);p.summary={...p.summary,cards:Object.keys(p.cards).length,ingredients:p.ingredients.length,base_eur:c.baseEUR,total_eur:c.totalEUR};
  return p;
 }
-export function validateActivation(p,slots,members){
+export function validateActivation(p,slots,members,{requireRevisionBindings=false}={}){
  if(p?.schema_version!==1||p.status!=='draft')fail('Невалидна версия.');
  const allowed=new Set(slots.map(s=>s.id));
  if(Object.keys(obj(p.meals)).length!==allowed.size||[...allowed].some(k=>!own(p.meals,k)||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.meals[k]?.time||'')||!Object.values(obj(p.cards)).some(r=>r.slot===k)))fail('Липсва хранене или час.');
  if(Object.values(obj(p.cards)).some(r=>r.slot!=='common'&&!allowed.has(r.slot)))fail('Невалиден слот.');
  const bindings=Object.entries(obj(p.member_bindings)),refs=obj(p.member_references),coverage=obj(p.coverage),households=obj(p.member_binding_households);
- const stableHouseholds=Object.hasOwn(p,'member_binding_households');
+ const stableHouseholds=Object.hasOwn(p,'member_binding_households'),stableRevisions=Object.hasOwn(p,'member_binding_revisions'),revisions=obj(p.member_binding_revisions);
+ if(requireRevisionBindings&&(!stableHouseholds||!stableRevisions))fail('Необходими са проверени връзки към домакинствата и актуалните ревизии на анкетите.');
+ if(stableRevisions&&(!stableHouseholds||Object.keys(revisions).length!==members.length||bindings.some(([k])=>!Number.isSafeInteger(revisions[k])||revisions[k]<1)))fail('Невалидни ревизии на анкетите.');
  if(stableHouseholds&&(Object.keys(households).length!==members.length||bindings.some(([k])=>typeof households[k]!=='string'||!households[k])))fail('Непълни връзки към домакинствата.');
  if(!members.length||bindings.length!==members.length||Object.keys(refs).length!==members.length||Object.keys(coverage).length!==members.length||new Set(bindings.map(([,v])=>v)).size!==members.length)fail('Непълни индивидуални връзки.');
  const norm=s=>typeof s==='string'?s.normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase():'';
  for(const m of members){
   const pair=bindings.find(([,v])=>v===m.id),key=pair?.[0],ref=refs[key];
-  if(!ref||norm(ref.name)!==norm(m.name)||ref.child!==m.child||(stableHouseholds?households[key]!==m.householdId:(m.family&&norm(ref.family)!==norm(m.family)))||!own(coverage,key)||!Array.isArray(ref.meals)||!Array.isArray(m.meals)||ref.meals.length!==m.meals.length||!m.meals.every(s=>ref.meals.includes(s))||ref.meals.some(s=>!allowed.has(s)||typeof coverage[key]?.[s]!=='string'||!coverage[key][s].trim()))fail('Индивидуалното меню не съвпада с актуалното присъствие.');
+  if(!ref||norm(ref.name)!==norm(m.name)||ref.child!==m.child||(stableHouseholds?households[key]!==m.householdId:(m.family&&norm(ref.family)!==norm(m.family)))||(stableRevisions&&revisions[key]!==m.surveyRevision)||!own(coverage,key)||!Array.isArray(ref.meals)||!Array.isArray(m.meals)||ref.meals.length!==m.meals.length||!m.meals.every(s=>ref.meals.includes(s))||ref.meals.some(s=>!allowed.has(s)||typeof coverage[key]?.[s]!=='string'||!coverage[key][s].trim()))fail('Индивидуалното меню не съвпада с актуалното присъствие.');
  }
  return calculatePlan(p);
 }

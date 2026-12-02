@@ -32,7 +32,7 @@ export function projectPlan(payload, slots, ownMembers = [], options = {}) {
     const key=keys[0],ref=obj(payload.member_references)[key];
     const valid=keys.length===1&&(!options.verifyBindings||(
       m.final===true&&ref&&norm(ref.name)===norm(m.name)&&ref.child===m.child&&
-      (Object.hasOwn(payload,'member_binding_households')?obj(payload.member_binding_households)[key]===m.householdId:norm(ref.family)===norm(m.family))&&
+      (Object.hasOwn(payload,'member_binding_households')?obj(payload.member_binding_households)[key]===m.householdId&&Number.isSafeInteger(obj(payload.member_binding_revisions)[key])&&obj(payload.member_binding_revisions)[key]===m.surveyRevision:norm(ref.family)===norm(m.family))&&
       Array.isArray(m.meals)&&Array.isArray(ref.meals)&&m.meals.length===ref.meals.length&&m.meals.every(s=>ref.meals.includes(s))&&
       m.attending===true
     ));
@@ -52,7 +52,7 @@ export async function readEventHub(db, {role, householdId=null}) {
       WHERE h.id=${householdId} AND h.archived_at IS NULL`;
     if (!row) return null;
     family={title:row.title,submitted:row.submitted_revision!=null && row.submitted_revision===row.revision};
-    const rows=await db`SELECT m.id,m.name,m.child,m.household_id AS "householdId",h.title AS family,s.revision=s.submitted_revision AS final,s.submitted->'attendance'->m.id AS attendance FROM members m JOIN households h ON h.id=m.household_id LEFT JOIN t27_surveys s ON s.household_id=h.id WHERE m.household_id=${householdId} AND m.archived_at IS NULL AND h.archived_at IS NULL ORDER BY m.ordinal,m.id`;
+    const rows=await db`SELECT m.id,m.name,m.child,m.household_id AS "householdId",h.title AS family,s.revision=s.submitted_revision AS final,s.submitted_revision AS "surveyRevision",s.submitted->'attendance'->m.id AS attendance FROM members m JOIN households h ON h.id=m.household_id LEFT JOIN t27_surveys s ON s.household_id=h.id WHERE m.household_id=${householdId} AND m.archived_at IS NULL AND h.archived_at IS NULL ORDER BY m.ordinal,m.id`;
     ownMembers=rows.map(m=>({...m,meals:m.attendance?.meals,attending:m.attendance?.status==='yes'}));
   }
   const [stats]=await db`SELECT count(DISTINCT h.id)::integer AS families,count(m.id)::integer AS participants,

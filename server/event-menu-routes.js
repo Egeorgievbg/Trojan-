@@ -22,12 +22,29 @@ async function version(db,key){
  if(!r)err(404,'Версията липсва.');return r;
 }
 async function members(db){
- const rows=await db`SELECT m.id,m.name,m.child,m.household_id AS "householdId",h.title AS family,s.revision=s.submitted_revision AS final,s.submitted->'attendance'->m.id AS attendance FROM members m JOIN households h ON h.id=m.household_id LEFT JOIN t27_surveys s ON s.household_id=h.id WHERE m.archived_at IS NULL AND h.archived_at IS NULL`;
+ const rows=await db`SELECT m.id,m.name,m.child,m.household_id AS "householdId",h.title AS family,s.revision=s.submitted_revision AS final,s.submitted_revision AS "surveyRevision",s.submitted->'attendance'->m.id AS attendance FROM members m JOIN households h ON h.id=m.household_id LEFT JOIN t27_surveys s ON s.household_id=h.id WHERE m.archived_at IS NULL AND h.archived_at IS NULL`;
  if(rows.some(r=>r.final!==true||r.attendance?.status!=='yes'))err(409,'Присъствието се нуждае от уточнение.');
  return rows.map(r=>({...r,meals:r.attendance.meals}));
 }
 async function transition(db,current,target,actor,action,request=null){
- const [r]=await db`SELECT t27_transition_event_plan(${current.revision}::integer,${target}::bigint,${actor},${action},${request}::uuid) AS revision`;
+ // Lock current member/survey rows before comparing the target's revision bindings.
+ // The existing transition function still owns the menu CAS and audit.
+ const [r]=await db`WITH live AS MATERIALIZED (
+   SELECT m.id,m.household_id,s.revision,s.submitted_revision FROM members m
+   JOIN households h ON h.id=m.household_id JOIN t27_surveys s ON s.household_id=h.id
+   WHERE m.archived_at IS NULL AND h.archived_at IS NULL FOR SHARE OF m,h,s
+ ), target AS (SELECT payload FROM t27_event_plan_versions WHERE id=${target}::bigint)
+ SELECT CASE WHEN ${action}='reject' OR EXISTS(
+   SELECT 1 FROM target t WHERE jsonb_typeof(t.payload->'member_bindings')='object'
+   AND jsonb_typeof(t.payload->'member_binding_households')='object'
+   AND jsonb_typeof(t.payload->'member_binding_revisions')='object'
+   AND (SELECT count(*) FROM live)=(SELECT count(*) FROM jsonb_each_text(t.payload->'member_bindings'))
+   AND (SELECT count(*) FROM members m JOIN households h ON h.id=m.household_id WHERE m.archived_at IS NULL AND h.archived_at IS NULL)=(SELECT count(*) FROM live)
+   AND NOT EXISTS(SELECT 1 FROM jsonb_each_text(t.payload->'member_bindings') b LEFT JOIN live l ON l.id=b.value
+      WHERE l.id IS NULL OR l.revision IS DISTINCT FROM l.submitted_revision
+      OR l.household_id IS DISTINCT FROM t.payload->'member_binding_households'->>b.key
+      OR l.submitted_revision::text IS DISTINCT FROM t.payload->'member_binding_revisions'->>b.key)
+ ) THEN t27_transition_event_plan(${current.revision}::integer,${target}::bigint,${actor},${action},${request}::uuid) ELSE NULL END AS revision`;
  if(r?.revision==null)err(409,'Планът или предложението са променени. Обнови страницата.');return {ok:true,revision:r.revision};
 }
 async function stage(db,p){
@@ -51,7 +68,7 @@ export async function handleEventMenu(db,path,body,query,actor){
  }
  if(path==='admin/menu-preview'){
   const v=await version(db,query?.id),warnings=[];let calculated=null;
-  try{calculated=validateActivation(v.payload,MEALS,await members(db));}catch(e){if(!e.status||e.status>=500)throw e;warnings.push(e.message);}
+  try{calculated=validateActivation(v.payload,MEALS,await members(db),{requireRevisionBindings:true});}catch(e){if(!e.status||e.status>=500)throw e;warnings.push(e.message);}
   const activeMembers=await members(db).catch(e=>{if(e.status===409)return [];throw e;});
   return {id:v.id,plan:projectPlan(v.payload,MEALS,activeMembers,{organizer:true}),calculated,warnings,coverageReviewRequired:true};
  }
@@ -74,7 +91,7 @@ export async function handleEventMenu(db,path,body,query,actor){
  }
  if(body.reviewed!==true)err(400,'Потвърди проверката на индивидуалните менюта и съставките.');
  if(path==='admin/menu-activate'){
-  const v=await version(db,body.version);validateActivation(v.payload,MEALS,await members(db));
+  const v=await version(db,body.version);validateActivation(v.payload,MEALS,await members(db),{requireRevisionBindings:true});
   return transition(db,current,v.id,actor.email,current.version?'restore':'activate');
  }
  if(path==='admin/menu-resolve'){
@@ -82,12 +99,12 @@ export async function handleEventMenu(db,path,body,query,actor){
   const [r]=await db`SELECT r.operation,r.base_revision FROM t27_event_change_requests r JOIN households h ON h.id=r.household_id WHERE r.id=${body.id}::uuid AND r.status='pending' AND h.archived_at IS NULL`;
   if(!r||r.base_revision!==current.revision||!current.payload)err(409,'Предложението е остаряло или вече обработено.');
   if(r.operation?.kind==='publish-recipe')err(403,'Публикуването изисква пряка организаторска редакция.');
-  const p=applyOperation(current.payload,r.operation,MEALS,newId());validateActivation(p,MEALS,await members(db));
+  const p=applyOperation(current.payload,r.operation,MEALS,newId());validateActivation(p,MEALS,await members(db),{requireRevisionBindings:true});
   return transition(db,current,await stage(db,p),actor.email,'accept',body.id);
  }
  if(path==='admin/menu-edit'){
   if(!current.payload)err(409,'Няма активен план.');
-  const p=applyOperation(current.payload,body.operation,MEALS,newId());validateActivation(p,MEALS,await members(db));
+  const p=applyOperation(current.payload,body.operation,MEALS,newId());validateActivation(p,MEALS,await members(db),{requireRevisionBindings:true});
   return transition(db,current,await stage(db,p),actor.email,'edit');
  }
  err(404,'Няма такъв маршрут.');
