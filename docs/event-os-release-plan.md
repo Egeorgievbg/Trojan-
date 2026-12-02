@@ -1,0 +1,38 @@
+# Event OS — implementation and release gates
+
+Scope: extend the existing V2 vanilla frontend, Vercel API and PostgreSQL data model. Preserve survey submissions, guest invitations, sessions, communications and existing organizer functionality. Do not publish private workbook data, participant records, credentials or invitation tokens in this public repository.
+
+## Milestones and weighted progress
+
+Progress is weighted by accepted deliverables; a written plan, partial implementation or unexecuted tests do not count as a passed release gate.
+
+| Gate | Weight | Acceptance evidence |
+| --- | ---: | --- |
+| 01 Repository baseline / working branch / isolation design | 5 | Verified branch from baseline; documented safety boundaries and blockers |
+| 02 Import model and validation | 15 | Private input mapping, reproducible dry run, stable IDs, units, reconciliation and tests |
+| 03 Authenticated family hub | 10 | Existing invitation access, safe shared DTO, mobile navigation, permission tests |
+| 04 Menu and recipes | 15 | Versioned plan, editable menu, per-meal recipes, coverage and calculation tests |
+| 05 Shopping and contributions | 15 | Derived shopping quantities, normalized contribution units, individual purchase records, conflict tests |
+| 06 Budget and settlement | 10 | Deterministic decimal/cents calculations, expenses, credits, payment reconciliation |
+| 07 Tasks, inventory and program | 10 | Editable schedules, assignments, inventory and household filters |
+| 08 Notifications and exports | 5 | Relevant notifications and exports from persisted state |
+| 09 Integration QA and isolated preview | 10 | Passing build, API, browser and access tests; fixture-only preview; reviewed import reconciliation |
+| 10 Approved production release | 5 | Explicit approval, fresh backup, migration, smoke test and rollback verification |
+
+## Baseline and working branch
+
+Branch `feature/event-os` created from `main` commit `a461c581dc250a77aa934cb90b32b9de4b536f5d` on 2026-12-02. Repository is public. At baseline Vercel commit status was success, but no check runs were returned. This is not a fresh local test result. Local git clone was blocked by DNS; connected Vercel project lookup returned not found. The preview target, environment separation and actual deployed revision remain unverified. No production database mutation, migration, deployment or merge was performed by this preparation task.
+
+## Implementation constraints
+
+- Use `public/`, `server/`, `api/index.js`, `scripts/build.mjs` and existing Node 22 test conventions. Do not reactivate legacy React/Vite.
+- Existing survey data is authoritative for attendance and votes; approved operational plan is a separate versioned domain. Never rewrite historical submissions to import menu data.
+- Keep existing schema compatible. Prefer additive migrations and reuse existing models where semantics match. Do not make two writable sources for the same quantity.
+- Derive shopping totals server-side from recipe quantities, approved contributions and stock/purchase entries. Convert units explicitly, reject ambiguous units. Use stable IDs and idempotency keys.
+- Guest routes must authenticate active household sessions, enforce ownership on writes and return only sanitized shared event data. Organizer approval for shared plan changes; individual purchase entries and task acceptance may be written by guests. Version-check mutable records and audit changes.
+- Use synthetic fixtures only in source control and preview. No production credentials or personal data in public commits. Keep actual workbook and import payload private. No automatic import on build/startup.
+- Before exposing any preview, confirm isolated fixture database, environment variables, authentication and cache rules. No manual deployment until isolation is established. Before production, obtain explicit approval, verify deployed target, fresh backup, migration and rollback procedure.
+
+## Next deliverable: import model
+
+Inspect the actual workbook locally; document sheet-to-entity mapping, distinguish inputs from formulas, normalize ingredients and recipe variants, validate meal coverage and reconcile purchase/budget totals. Implement schema and a private-input dry-run importer with synthetic fixtures and unit tests. Do not commit the workbook or generated real-data payload. Report evidence, unresolved discrepancies and the next task.
