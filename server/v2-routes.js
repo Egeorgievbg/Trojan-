@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readEventHub } from './event-hub.js';
+import { handleEventMenu } from './event-menu-routes.js';
 import { handleCommunications, notifyOrganizerOfSubmission } from './communications.js';
 import { answerEventQuestion } from './ai-assistant.js';
 import { isDeepStrictEqual } from 'node:util';
@@ -255,6 +256,8 @@ const methods = {
   'guest/join': 'POST', 'guest/state': 'GET', 'guest/draft': 'POST', 'guest/confirm': 'POST',
   'guest/leave': 'POST', 'guest/photo': 'GET', 'dish-photo': 'GET',
   'guest/event-hub': 'GET', 'admin/event-hub': 'GET',
+  'guest/menu-requests':'GET','guest/menu-propose':'POST',
+  'admin/menu-versions':'GET','admin/menu-preview':'GET','admin/menu-activate':'POST','admin/menu-edit':'POST','admin/menu-resolve':'POST',
   'guest/ai': 'POST', 'guest/messages': 'GET', 'guest/message': 'POST', 'guest/messages/read': 'POST',
   'guest/push/config': 'GET', 'guest/push/subscribe': 'POST', 'guest/push/unsubscribe': 'POST',
   'admin/messages': 'GET', 'admin/message': 'POST', 'admin/messages/read': 'POST',
@@ -305,6 +308,7 @@ export async function handleV2(req, res, path, db, dependencies) {
     if (!id) return json(res, 401, { message: 'Отвори отново личния семеен линк от Viber.' });
     if (path === 'guest/photo') return servePhoto(db, res, id, 'household');
     if (communicationPaths.has(path.slice('guest/'.length))) return handleCommunications(req,res,path,db,{role:'guest',householdId:id,json});
+    if (path.startsWith('guest/menu-')) { res.setHeader('Cache-Control','private, no-store'); return json(res,200,await handleEventMenu(db,path,body,req.query,{role:'guest',householdId:id})); }
     if (path === 'guest/event-hub') {
       const hub = await readEventHub(db, {role:'guest', householdId:id});
       res.setHeader('Cache-Control', 'private, no-store');
@@ -328,6 +332,7 @@ export async function handleV2(req, res, path, db, dependencies) {
   if (!organizer) return json(res, 401, { message: 'Само организаторът има достъп.' });
   if (adminCommunicationPaths.has(path.slice('admin/'.length))) return handleCommunications(req,res,path,db,{role:'admin',actor:String(organizer.email||''),json});
 
+  if (['admin/menu-versions','admin/menu-preview','admin/menu-activate','admin/menu-edit','admin/menu-resolve'].includes(path)) { res.setHeader('Cache-Control','private, no-store'); return json(res,200,await handleEventMenu(db,path,body,req.query,{role:'admin',email:String(organizer.email)})); }
   if (path === 'admin/event-hub') {
     res.setHeader('Cache-Control', 'private, no-store');
     return json(res,200,await readEventHub(db,{role:'admin'}));

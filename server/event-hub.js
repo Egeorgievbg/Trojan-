@@ -30,7 +30,7 @@ export function projectPlan(payload, slots, ownMembers = []) {
     return {name:str(m.name,100),meals:slots.map(s=>({id:s.id,description:str(coverage[s.id],350)})).filter(s=>s.description)};
   });
   const total=String(obj(payload.summary).total_eur??'');
-  return {meals,recipes,shopping:products.map(p=>({...p,grossQuantity:gross.get(p.id)||0})),estimatedBudgetEUR:/^\d{1,8}(?:\.\d{1,2})?$/.test(total)?total:null,ownCoverage};
+  return {coverageReviewRequired:payload.coverage_review_required===true,meals,recipes,shopping:products.map(p=>({...p,grossQuantity:gross.get(p.id)||0,packCount:p.packQuantity?Math.ceil((gross.get(p.id)||0)/p.packQuantity):null})),estimatedBudgetEUR:/^\d{1,8}(?:\.\d{1,2})?$/.test(total)?total:null,ownCoverage};
 }
 
 export async function readEventHub(db, {role, householdId=null}) {

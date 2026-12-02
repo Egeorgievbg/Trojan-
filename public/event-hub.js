@@ -1,4 +1,5 @@
 import { escapeHtml as e, partyApi, partyInstance } from './party-ui.js';
+import {recipeEditor,menuManagement,menuAction} from './event-menu-editor.js';
 
 const modules = [
   ['overview','Обзор'],['menu','Меню'],['recipes','Рецепти'],['shopping','Пазаруване'],
@@ -17,7 +18,7 @@ function metric(n,label){return '<div><strong>'+e(n)+'</strong><span>'+e(label)+
 
 export function mountEventHub({app,onHome,role='guest'}) {
   const instance=partyInstance(app);
-  let data=null, error=null, loading=true, tab='overview', generation=0, selectedDay='';
+  let data=null, error=null, loading=true, tab='overview', generation=0, selectedDay='', menuMeta=null, preview=null, menuMessage='', menuBusy=false;
   const surveyUrl=role==='admin'?'/#admin':'/#survey';
   function view(){
     const p=data.plan, recipes=new Map((p?.recipes||[]).map(r=>[r.id,r]));
@@ -30,10 +31,10 @@ export function mountEventHub({app,onHome,role='guest'}) {
           const planMeal=p?.meals.find(x=>x.id===m.id);
           const food=(planMeal?.recipeIds||[]).map(id=>recipes.get(id)).filter(Boolean);
           return '<article class="event-hub-meal"><h3>'+e(m.title)+'</h3><p>'+e(planMeal?.time||'Час за уточнение')+' · '+e(m.confirmed)+' заявени · '+e(m.children)+' деца</p>'+(tab==='menu'&&food.length?lines(food.map(r=>e(r.title))):'')+'</article>';
-        }).join('')+(tab==='program'?notice('Празничните занимания и редакциите на програмата предстоят.'):''));
+        }).join('')+(tab==='program'?notice('Празничните занимания и редакциите на програмата предстоят.'):notice('Редакции на рецептите: отвори Рецепти.')+menuManagement(menuMeta,preview,role,p)));
     }
-    if(tab==='recipes')return card('Рецептурник',p?notice('Съставките са за цялата планирана рецепта. Редактиране и инструкции предстоят.')+p.recipes.map(r=>'<details><summary>'+e(r.title)+'</summary>'+lines(r.ingredients.map(i=>e(i.title)+' · '+e(qty(i.quantity,i.unit))))+'</details>').join(''):notice(empty));
-    if(tab==='shopping')return card('Пазаруване',p?notice('Общо рецептурно количество, преди приспадане на наличности и приноси. Записване на покупки предстои.')+lines(p.shopping.map(i=>e(i.title)+' · '+e(qty(i.grossQuantity,i.unit)))):notice(empty));
+    if(tab==='recipes')return card('Рецептурник',p?notice('Съставките са за цялата планирана рецепта. Мащабирането закръгля нагоре до цяла мерна единица. Индивидуалните режими изискват проверка.')+p.recipes.map(r=>'<details><summary>'+e(r.title)+'</summary>'+lines(r.ingredients.map(i=>e(i.title)+' · '+e(qty(i.quantity,i.unit))))+recipeEditor(r,data.meals,role,data.revision)+'</details>').join(''):notice(empty));
+    if(tab==='shopping')return card('Пазаруване',p?notice('Общо рецептурно количество, преди приспадане на наличности и приноси. Записване на покупки предстои.')+lines(p.shopping.map(i=>e(i.title)+' · '+e(qty(i.grossQuantity,i.unit))+' · '+e(i.packCount??'—')+' опаковки')):notice(empty));
     if(tab==='contributions')return card('Семейни приноси','<div class="event-hub-metrics">'+metric(data.contributions.proposed,'Предложения')+metric(data.contributions.accepted,'Приети')+'</div><p>Данните са от изпратените анкети.</p><a class="event-hub-link" href="'+surveyUrl+'">'+(role==='admin'?'Към организаторския панел':'Към семейните предложения')+'</a>');
     if(tab==='budget')return card('Бюджет',p?.estimatedBudgetEUR!==null&&p?.estimatedBudgetEUR!==undefined?'<p class="event-hub-budget">'+e(p.estimatedBudgetEUR)+' €</p>'+notice('Планова оценка, не действителни разходи. Финансовият регистър предстои.'):notice(empty));
     if(tab==='chat')return card('Обсъждания','<p>Използвай съществуващите съобщения в семейния профил или организаторския панел.</p><a class="event-hub-link" href="'+surveyUrl+'">Отвори съобщенията</a>');
@@ -44,7 +45,7 @@ export function mountEventHub({app,onHome,role='guest'}) {
     if(!instance.alive())return;
     const body=loading?'<p role="status">Зарежда се…</p>':error?'<p role="alert">'+e(error.message)+'</p><button data-hub-action="reload" type="button">Опитай отново</button>'+ (error.status===401?'<a class="event-hub-link" href="'+(role==='admin'?'/api/auth/google':'/#survey')+'">'+(role==='admin'?'Вход с Google':'Към семейния вход')+'</a>':''):view();
     app.innerHTML='<main class="event-hub"><header class="event-hub-top"><a href="/">ТРОЯН · 2027</a><a href="'+surveyUrl+'">'+(role==='admin'?'Организатор':'Анкета')+'</a></header><section class="event-hub-hero"><p>31.12.2026 – 03.01.2027</p><h1 tabindex="-1">Организация на празника</h1><p>'+e(data?.family?.title||'Общ семеен център')+'</p></section>'+
-      (data&&!error?'<nav aria-label="Организационни модули" class="event-hub-nav">'+modules.map(([id,label])=>'<button type="button" data-hub-tab="'+id+'" aria-pressed="'+(tab===id)+'">'+e(label)+'</button>').join('')+'</nav><div class="event-hub-tools"><button type="button" data-hub-action="reload">Обнови</button>'+(role==='guest'?'<button type="button" data-hub-action="logout">Изход от семейния профил</button>':'')+'</div>':'')+'<section class="event-hub-body">'+body+'</section></main>';
+      (data&&!error?'<nav aria-label="Организационни модули" class="event-hub-nav">'+modules.map(([id,label])=>'<button type="button" data-hub-tab="'+id+'" aria-pressed="'+(tab===id)+'">'+e(label)+'</button>').join('')+'</nav><div class="event-hub-tools"><button type="button" data-hub-action="reload">Обнови</button>'+(role==='guest'?'<button type="button" data-hub-action="logout">Изход от семейния профил</button>':'')+'</div>':'')+'<section class="event-hub-body">'+(menuMessage?'<p role="status">'+e(menuMessage)+'</p>':'')+(data?.plan?.coverageReviewRequired?notice('Менюто е редактирано. Проверете индивидуалните порции и режими.'):'' )+body+'</section></main>';
     if(focus)app.querySelector('.event-hub h1')?.focus({preventScroll:true});
   }
   async function load(){
@@ -58,8 +59,10 @@ export function mountEventHub({app,onHome,role='guest'}) {
     if(!b||!b.closest('.event-hub'))return;
     if(b.dataset.hubTab&&modules.some(([id])=>id===b.dataset.hubTab)){tab=b.dataset.hubTab;render();app.querySelector('.event-hub-body h2')?.setAttribute('tabindex','-1');app.querySelector('.event-hub-body h2')?.focus();return;}
     if(b.dataset.hubDay){selectedDay=b.dataset.hubDay;render();[...app.querySelectorAll('[data-hub-day]')].find(x=>x.dataset.hubDay===selectedDay)?.focus();return;}
-    if(b.dataset.hubAction==='reload')return load();
+    if(b.dataset.hubAction==='menu-meta'){if(menuBusy)return;menuBusy=true;try{menuMeta=await partyApi(role==='admin'?'admin/menu-versions':'guest/menu-requests');menuMessage='';}catch(problem){menuMessage=problem.message;}finally{menuBusy=false;render();}return;}
+    if(b.dataset.hubAction==='reload'){menuMeta=null;preview=null;return load();}
     if(b.dataset.hubAction==='logout'&&role==='guest'){b.disabled=true;try{await partyApi('guest/leave',{});if(instance.alive())onHome();}catch(problem){if(instance.alive()){error=problem;data=null;render();}}}
   });
+  instance.of(app,'submit',async event=>{const form=event.target.closest('form[data-menu-action]');if(!form)return;event.preventDefault();if(menuBusy)return;menuBusy=true;form.querySelector('button').disabled=true;try{const result=await menuAction(role,form);if(!instance.alive())return;if(form.dataset.menuAction==='preview'){preview=result;menuMessage='Версията е заредена.';}else{menuMeta=null;preview=null;menuMessage='Промяната е записана.';await load();}}catch(problem){menuMessage=problem.message;}finally{menuBusy=false;if(instance.alive())render();}});
   load();return instance;
 }

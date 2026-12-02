@@ -40,3 +40,7 @@ Inspect the actual workbook locally; document sheet-to-entity mapping, distingui
 ## Checkpoint — Task 03
 
 Gate 01 accepted (5%). Gates 02 (15%) and 03 (10%) have implementation commits but remain unaccepted: actual workbook dry-run and 13 Python checks passed, 14 private member bindings verified, 12 direct projection assertions and two projection test bodies passed. Read-only production aggregate SQL returned expected counts; no staging schema present. Neon refused a new QA branch with HTTP 422 (branch limit); existing branches were not confirmed as fixture-only. GitHub Actions reported zero runs, so SQL integration, full Node suite and browser tests remain pending. No production writes, merge or deployment. See docs/event-os-family-hub.md. Next: Task 04 menu/recipe versioning, controlled activation, numeric batch/portion model, authorized proposals, and completion of the blocked integration gates before claiming 45% total.
+
+## Task 04 checkpoint
+
+Menu batch editing, calculation engine, proposal workflow and version activation UI/API implemented. Fourteen synthetic engine assertions passed. No activation or database migration executed. SQL transitions, full API/browser tests, numeric portion metadata and verified dietary tags remain required. Do not count Gate 04 accepted. Next: shopping ledger and contribution normalization, after resolving isolated integration blockers.
