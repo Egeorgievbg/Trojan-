@@ -36,7 +36,7 @@ test('respond, resume, edit, organize and check layout in a real browser', { tim
       return;
     }
     try {
-      const path = url.pathname === '/' ? '/index.html' : url.pathname;
+      const path = url.pathname === '/' || url.pathname === '/thank-you' ? '/index.html' : url.pathname;
       res.setHeader('Content-Type', contentTypes[path.split('.').at(-1)] ?? 'application/octet-stream');
       res.end(await readFile(new URL('../dist' + path, import.meta.url)));
     } catch { res.statusCode = 404; res.end(); }
