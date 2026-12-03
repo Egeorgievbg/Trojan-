@@ -22,7 +22,7 @@ export function homePage(overview, photos, countdown) {
   return `<header class="home-header">
     <div class="home-header-inner">
       <a class="home-brand" href="/" aria-label="Троян 2027 — начало">${icon('cabin')}<span>Троян <b>2027</b></span></a>
-      <nav aria-label="Основна навигация"><a href="#villa">Вилата</a><a href="#program">Програма</a>
+      <nav aria-label="Основна навигация"><a href="#villa">Вилата</a><a href="#program">Програма</a><a href="#event">Празникът</a>
         <button class="home-btn home-btn--pine" data-action="family">${icon('form')}<span>Анкета</span></button></nav>
     </div>
   </header>
@@ -80,8 +80,11 @@ export function homePage(overview, photos, countdown) {
     </section>
     <section class="home-section">
       <div class="home-cta" data-home-motion>
-        <div><h2>Семейна анкета</h2><p>Отвори личния линк от Viber, за да запазиш отговорите на семейството.</p></div>
-        <button class="home-btn home-btn--gold" data-action="family">Към анкетата ${icon('next')}</button>
+        <div><h2>Семейна анкета и общ план</h2><p>Отвори личния линк от Viber, за да запазиш отговорите на семейството, или разгледай общото меню и организацията.</p></div>
+        <div class="home-actions">
+          <button class="home-btn home-btn--gold" data-action="family">Към анкетата ${icon('next')}</button>
+          <a class="home-btn home-btn--ghost" href="#event">Нашият празник →</a>
+        </div>
       </div>
     </section>
   </main>

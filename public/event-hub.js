@@ -1,4 +1,5 @@
 import { escapeHtml as e, partyApi, partyInstance } from './party-ui.js';
+import { icon } from './interface.js';
 import {recipeEditor,recipeReview,menuManagement,menuAction} from './event-menu-editor.js';
 import {shoppingView,shoppingAction} from './event-shopping.js';
 import {financeView,financeAction} from './event-finance.js';
@@ -20,9 +21,10 @@ const notice=t=>'<p class="event-hub-notice">'+e(t)+'</p>';
 const lines=items=>'<ul class="event-hub-list">'+items.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
 function metric(n,label){return '<div><strong>'+e(n)+'</strong><span>'+e(label)+'</span></div>';}
 
-export function mountEventHub({app,onHome,role='guest'}) {
+export function mountEventHub({app,onHome,role='guest',initialTab=''}) {
   const instance=partyInstance(app);
-  let data=null, error=null, loading=true, tab='overview', generation=0, selectedDay='', menuMeta=null, preview=null, menuMessage='', menuBusy=false, menuDirty=false, shopData=null, shopBusy=false, shopFilter={}, shopDirty=false, financeData=null, financeBusy=false, financeDirty=false, opsData=null, opsBusy=false, opsDirty=false, opsFilter={};
+  const startTab=modules.some(([id])=>id===initialTab)?initialTab:'overview';
+  let data=null, error=null, loading=true, tab=startTab, generation=0, selectedDay='', menuMeta=null, preview=null, menuMessage='', menuBusy=false, menuDirty=false, shopData=null, shopBusy=false, shopFilter={}, shopDirty=false, financeData=null, financeBusy=false, financeDirty=false, opsData=null, opsBusy=false, opsDirty=false, opsFilter={};
   let deliveryData=null,deliveryBusy=false,deliveryDirty=false,unread=null,inboxBusy=false;
   const deliveryTabs=['inbox','decisions','chat','exports'];
   const opsTabs=['tasks','timeline','equipment','program','family'];
@@ -51,15 +53,15 @@ export function mountEventHub({app,onHome,role='guest'}) {
   function render(focus=false){
     if(!instance.alive())return;
     const body=loading?'<p role="status">Зарежда се…</p>':error?'<p role="alert">'+e(error.message)+'</p><button data-hub-action="reload" type="button">Опитай отново</button>'+ (error.status===401?'<a class="event-hub-link" href="'+(role==='admin'?'/api/auth/google':'/#survey')+'">'+(role==='admin'?'Вход с Google':'Към семейния вход')+'</a>':''):view();
-    app.innerHTML='<main class="event-hub"><header class="event-hub-top"><a href="/">ТРОЯН · 2027</a><a href="'+surveyUrl+'">'+(role==='admin'?'Организатор':'Анкета')+'</a></header><section class="event-hub-hero"><p>31.12.2026 – 03.01.2027</p><h1 tabindex="-1">Организация на празника</h1><p>'+e(data?.family?.title||'Общ семеен център')+'</p></section>'+
-      (data&&!error?'<nav aria-label="Организационни модули" class="event-hub-nav">'+modules.map(([id,label])=>'<button type="button" data-hub-tab="'+id+'" aria-pressed="'+(tab===id)+'">'+e(label)+'</button>').join('')+'</nav><div class="event-hub-tools"><button type="button" data-hub-tab="inbox" data-inbox-bell aria-label="Известия">🔔 Известия'+(unread===null?'':' ('+e(unread)+')')+'</button><button type="button" data-hub-action="reload">Обнови</button>'+(role==='guest'?'<button type="button" data-hub-action="logout">Изход от семейния профил</button>':'')+'</div>':'')+'<section class="event-hub-body">'+(menuMessage?'<p role="status">'+e(menuMessage)+'</p>':'')+(data?.plan?.coverageReviewRequired?notice('Индивидуалните порции и режими изискват проверка. Ако анкетата или семейството са променени, старото индивидуално меню не се показва.'):'' )+(data?.plan?.unreviewedRecipes?notice('Рецепти с непубликувани инструкции: '+data.plan.unreviewedRecipes+'. Проверете съставките и хранителните режими.'):'' )+body+'</section></main>';
+    app.innerHTML='<main class="event-hub"><div class="event-hub-masthead"><header class="event-hub-top"><a class="event-hub-brand" href="/">'+icon('cabin')+'<span>Троян <b>2027</b></span></a><div class="event-hub-top-links"><a href="/#villa">Вилата</a><a href="/#program">Програма</a><a class="event-hub-top-cta" href="'+surveyUrl+'">'+(role==='admin'?'Организатор':'Анкета')+'</a></div></header><section class="event-hub-hero"><p class="event-hub-kicker">'+icon('calendar')+' 31 декември – 3 януари · 3 нощувки · Троян</p><h1 tabindex="-1">Организация на <em>празника.</em></h1><p class="event-hub-sub">'+e(data?.family?.title||(role==='admin'?'Организаторски център':'Общ семеен център'))+'</p></section>'+
+      (data&&!error?'<nav aria-label="Организационни модули" class="event-hub-nav">'+modules.map(([id,label])=>'<button type="button" data-hub-tab="'+id+'" aria-pressed="'+(tab===id)+'">'+e(label)+'</button>').join('')+'</nav><div class="event-hub-tools"><button type="button" data-hub-tab="inbox" data-inbox-bell aria-label="Известия">🔔 Известия'+(unread===null?'':' ('+e(unread)+')')+'</button><button type="button" data-hub-action="reload">Обнови</button>'+(role==='guest'?'<button type="button" data-hub-action="logout">Изход от семейния профил</button>':'')+'</div>':'')+'</div><section class="event-hub-body">'+(menuMessage?'<p role="status">'+e(menuMessage)+'</p>':'')+(data?.plan?.coverageReviewRequired?notice('Индивидуалните порции и режими изискват проверка. Ако анкетата или семейството са променени, старото индивидуално меню не се показва.'):'' )+(data?.plan?.unreviewedRecipes?notice('Рецепти с непубликувани инструкции: '+data.plan.unreviewedRecipes+'. Проверете съставките и хранителните режими.'):'' )+body+'</section></main>';
     if(focus)app.querySelector('.event-hub h1')?.focus({preventScroll:true});
   }
   async function load(){
     const g=++generation;loading=true;error=null;data=null;render();
     try {const result=await partyApi(role+'/event-hub');if(!instance.alive()||g!==generation)return;data=result;}
     catch(problem){if(!instance.alive()||g!==generation)return;error=problem;}
-    finally{if(instance.alive()&&g===generation){loading=false;render(true);if(data&&!error)void refreshInboxBadge();}}
+    finally{if(instance.alive()&&g===generation){loading=false;render(true);if(data&&!error){void refreshInboxBadge();if(['shopping','contributions','inventory'].includes(tab)&&!shopData)void loadShop();if(tab==='budget'&&!financeData)void loadFinance();if(opsTabs.includes(tab)&&!opsData)void loadOps();if(deliveryTabs.includes(tab)&&!deliveryData)void loadDelivery();}}}
   }
   async function loadShop(){if(shopBusy||shopDirty)return;shopBusy=true;try{const result=await partyApi(role+'/shopping-center');if(!shopDirty&&instance.alive()){shopData=result;menuMessage='';}}catch(problem){if(!shopDirty){shopData=null;menuMessage=problem.message;}}finally{shopBusy=false;if(instance.alive()&&!shopDirty&&['shopping','inventory','contributions'].includes(tab))render();}}
   async function loadFinance(){if(financeBusy||financeDirty)return;financeBusy=true;try{const result=await partyApi(role+'/finance-center');if(instance.alive()&&!financeDirty){financeData=result;menuMessage='';}}catch(problem){if(!financeDirty){financeData=null;menuMessage=problem.message;}}finally{financeBusy=false;if(instance.alive()&&tab==='budget'&&!financeDirty)render();}}

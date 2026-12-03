@@ -172,7 +172,7 @@ async function openPrivate(kind, link = '') {
     if (opened !== pathGeneration) return;
     if (kind === 'event' || kind === 'admin-event') {
       if (!v2) { app.innerHTML = '<main class="t27"><section class="t27-entry"><h1>Организационният център временно е недостъпен</h1><a href="/">Начало</a></section></main>'; return; }
-      hubScreen = screen.mountEventHub({ app, onHome: openHome, role: kind === 'admin-event' ? 'admin' : 'guest' });
+      hubScreen = screen.mountEventHub({ app, onHome: openHome, role: kind === 'admin-event' ? 'admin' : 'guest', initialTab: link });
     } else if (kind === 'admin') {
       if (!v2) return showLegacyAdmin();
       organizerScreen = screen.mountOrganizer({ app, onHome: openHome });
@@ -196,8 +196,8 @@ function showAdmin() { return openPrivate('admin'); }
 function route() {
   const hash = location.hash;
   if (hash === '#admin') return showAdmin();
-  if (hash === '#event') return openPrivate('event');
-  if (hash === '#admin-event') return openPrivate('admin-event');
+  if (hash === '#event' || hash.startsWith('#event/')) return openPrivate('event', hash.slice(7));
+  if (hash === '#admin-event' || hash.startsWith('#admin-event/')) return openPrivate('admin-event', hash.slice(13));
   if (location.pathname === '/thank-you' && !hash) return openSurvey();
   if (hash.startsWith('#invite=')) return openSurvey(hash);
   if (hash === '#survey') return openSurvey();
