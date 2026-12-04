@@ -1,7 +1,7 @@
 {
   "version": 2,
   "framework": null,
-  "buildCommand": "node --check public/menu/plan.js && node --check public/home.js && node scripts/test-isolated.mjs && npm run build",
+  "buildCommand": "node --check public/menu/plan.js && node --check public/home.js && node scripts/test-isolated.mjs && npm run build && node node_modules/playwright/cli.js install chromium && node scripts/verify-menu-browser.mjs",
   "outputDirectory": "dist",
   "rewrites": [
     {
