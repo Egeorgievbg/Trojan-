@@ -101,10 +101,10 @@ async function loadResults(){
 async function start(){
   $('retry-access').hidden=true;$('access-state').textContent='Зареждам потвърдените резултати…';
   try{
-    if(!state.plan.length){const response=await fetch('menu-links.json',{cache:'no-store'});if(!response.ok)throw Error('Планът временно не е достъпен.');state.plan=await response.json();}
+    if(!state.plan.length){const response=await fetch('/together/menu-links.json',{cache:'no-store'});if(!response.ok)throw Error('Планът временно не е достъпен.');state.plan=await response.json();}
     await loadResults();$('access-state').hidden=true;$('shared-app').hidden=false;
     const hash=new URLSearchParams(location.hash.slice(1));state.recipe=hash.get('recipe')||'';
-    if(state.recipe && !state.data.recipes.some(r=>r.id===state.recipe) && !state.plan.some(r=>r.recipeId===state.recipe))state.recipe='';
+    if(state.recipe && state.recipe!=='nuggets' && !state.data.recipes.some(r=>r.id===state.recipe) && !state.plan.some(r=>r.recipeId===state.recipe))state.recipe='';
     if(state.recipe){$('why-filter').value=state.recipe;renderReasons();}
     setView(hash.get('view')||(state.recipe?'why':'votes'),false);
   }catch(err){
