@@ -131,12 +131,20 @@ export function mountOrganizer({ app, onHome }) {
       <details class="t27-fold" ${invite?.home === family.id ? 'open' : ''}><summary>Семейна покана</summary>
         <p>Последен линк · ${family.inviteIssuedAt ? e(stamp(family.inviteIssuedAt)) : 'Няма'}.
           ${family.inviteExpiresAt ? ' Изтича на ' + e(stamp(family.inviteExpiresAt)) + '.' : ''}</p>
-        ${family.archived_at ? '' : `<form class="t27-inline-form" data-form27="invite">
+        ${family.archived_at ? '' : `${family.inviteIssuedAt ? `
+          ${action('show-invite', 'Покажи издадения линк', 't27-btn t27-btn--primary')}
+          ${!family.inviteSaved ? '<p class="t27-help">Поканата е издадена, но старият код не е запазил самия адрес. Линкът ще се запомни при следващото му отваряне. Можеш и да поставиш същия линк от Viber по-долу — без да го сменяш.</p>' : ''}
+          <details class="t27-fold"><summary>Запази съществуващ линк от Viber</summary>
+            <form data-form27="invite-restore"><label class="t27-field">Съществуващият семеен линк<textarea name="url" rows="3" required maxlength="2048" autocomplete="off" spellcheck="false" placeholder="Постави целия изпратен линк"></textarea></label>
+            ${saveButton('Провери и запази същия линк')}</form>
+            <p class="t27-help">Проверяваме дали това е актуалната покана за това семейство. Линкът, срокът и семейните сесии се запазват.</p>
+          </details><details class="t27-fold"><summary>Подмяна на линка</summary><p class="t27-help">Само при нужда от отмяна на старата покана. Това обезсилва предишния линк и семейните сесии.</p>` : ''}<form class="t27-inline-form" data-form27="invite">
           ${control('Валидна до (по желание)', 'expires', '', 'type="date"')}
           ${saveButton(family.inviteIssuedAt ? 'Смени личния линк' : 'Създай личен линк')}
-        </form>`}
+        </form>${family.inviteIssuedAt ? '</details>' : ''}`}
         ${invite?.home === family.id ? `<label class="t27-field">Личен линк за Viber
           <textarea readonly rows="3" data-invite27>${e(invite.url)}</textarea></label>
+          ${invite.expired ? '<p class="t27-error">Тази покана е изтекла. Показаният адрес не дава достъп; не е сменян автоматично.</p>' : ''}
           ${action('copy-invite', 'Копирай личния линк', 't27-btn t27-btn--line')}` : ''}
       </details>
       <section class="t27-fold"><h3>Последни изпратени отговори</h3>
@@ -430,6 +438,13 @@ export function mountOrganizer({ app, onHome }) {
     }
     if (name === 'family') { opened = a; history = null; note = ''; error = ''; render(); return; }
     if (name === 'history') return run(async () => { history = await partyApi('admin/history?id=' + encodeURIComponent(opened)); }, '');
+    if (name === 'show-invite') return run(async () => {
+      const result=await partyApi('admin/invitation?id='+encodeURIComponent(opened));
+      if(!result.available)throw new Error(result.reason==='not-saved'
+        ?'Старият адрес още не е запазен. Постави същия линк от Viber или отвори старата покана — не е нужно да генерираш нова.'
+        :'За това семейство още няма издадена покана.');
+      invite={home:opened,url:result.url,expired:result.expired};
+    },'Показан е същият издаден линк. Поканата и сесиите са запазени.');
     if (name === 'copy-invite') {
       return run(async () => { await navigator.clipboard.writeText(invite.url); }, 'Личният линк е копиран.');
     }
@@ -507,6 +522,10 @@ export function mountOrganizer({ app, onHome }) {
     });
     if (kind === 'member') return mutation('member', { id, householdId: family.id, name: get('name'),
       ordinal: Number(get('ordinal')), child: value.has('child'), archived: value.has('archived') });
+    if (kind === 'invite-restore') return run(async () => {
+      const result=await partyApi('admin/invitation/restore',{householdId:family.id,url:get('url')});
+      invite={home:family.id,url:result.url,expired:result.expired};await reload();
+    },'Съществуващият линк е проверен и запазен. Не е генерирана нова покана.');
     if (kind === 'invite') {
       if (family.inviteIssuedAt && !confirm('Новият линк ще обезсили предишния за това домакинство. Да го сменим ли?')) return;
       return run(async () => {

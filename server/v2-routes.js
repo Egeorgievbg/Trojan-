@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { sealInvitation, parseInvitation, savedInvitation, invitationUrl } from './invitation-vault.js';
 import { handleCommunity } from './community.js';
 import { handleCommunications, notifyOrganizerOfSubmission } from './communications.js';
 import { answerEventQuestion } from './ai-assistant.js';
@@ -35,7 +36,7 @@ async function definitionFor(db, version) {
 async function families(db, householdId = null, includeArchived = false) {
   const [households, members] = await Promise.all([
     db`SELECT h.id, h.title, h.archived_at, (p.household_id IS NOT NULL) AS "hasPhoto",
-        i.issued_at AS "inviteIssuedAt", i.expires_at AS "inviteExpiresAt"
+        i.issued_at AS "inviteIssuedAt", i.expires_at AS "inviteExpiresAt", (i.token_ciphertext IS NOT NULL) AS "inviteSaved"
         FROM households h LEFT JOIN t27_household_photos p ON p.household_id = h.id
         LEFT JOIN invitations i ON i.household_id = h.id
         WHERE (${householdId}::text IS NULL OR h.id = ${householdId}::text)
@@ -252,6 +253,7 @@ const communicationPaths = new Set(['messages','message','messages/read','push/c
 const adminCommunicationPaths = new Set([...communicationPaths,'notifications','notifications/send']);
 
 const methods = {
+  'admin/invitation':'GET', 'admin/invitation/restore':'POST',
   'guest/community':'GET', 'guest/group/messages':'GET', 'guest/group/message':'POST',
   'admin/community':'GET', 'admin/group/messages':'GET', 'admin/group/message':'POST',
   'guest/join': 'POST', 'guest/state': 'GET', 'guest/draft': 'POST', 'guest/confirm': 'POST',
@@ -293,6 +295,9 @@ export async function handleV2(req, res, path, db, dependencies) {
       RETURNING household_id
     `;
     if (!joined) return json(res, 401, { message: 'Поканата е сменена, изтекла или невалидна. Поискай нов линк от организатора.' });
+    // Capture the SAME verified invitation; do not rotate it, extend it or revoke sessions.
+    await db`UPDATE invitations SET token_ciphertext=${sealInvitation(familyId,invite)}
+      WHERE household_id=${familyId} AND token_hash=${hash(invite)} AND token_ciphertext IS NULL`;
     setCookie(res, 'troian_guest', nextToken, SESSION_AGE);
     return json(res, 200, { ok: true });
   }
@@ -327,6 +332,22 @@ export async function handleV2(req, res, path, db, dependencies) {
   if (adminCommunicationPaths.has(path.slice('admin/'.length))) return handleCommunications(req,res,path,db,{role:'admin',actor:String(organizer.email||''),json});
 
   if (path === 'admin/overview') return json(res, 200, await planner(db, settings, legacyRecipes));
+  if (path === 'admin/invitation' || path === 'admin/invitation/restore') {
+    const id=clean(path==='admin/invitation'?req.query?.id:body.householdId,64);
+    if(!validId(id)) invalid('Избери валидно семейство.');
+    const origin=baseUrl(req);
+    if(!origin) throw new RequestError(503,'Липсва адрес на приложението.');
+    if(path==='admin/invitation/restore') {
+      const restored=parseInvitation(body.url);
+      if(restored.householdId!==id)invalid('Линкът е за друго семейство.');
+      const ciphertext=sealInvitation(id,restored.token);
+      const rows=await db`UPDATE invitations i SET token_ciphertext=${ciphertext} FROM households h
+        WHERE i.household_id=${id} AND h.id=i.household_id AND h.archived_at IS NULL
+          AND i.token_hash=${hash(restored.token)} RETURNING i.household_id`;
+      if(!rows.length)throw new RequestError(409,'Този линк не съвпада с текущата покана. Не е сменен или генериран нов линк.');
+    }
+    return json(res,200,await savedInvitation(db,id,origin,hash));
+  }
   if (path === 'admin/history') {
     const id = clean(req.query?.id, 64);
     const history = await db`SELECT revision, questionnaire_version, snapshot, submitted_at
@@ -386,12 +407,13 @@ export async function handleV2(req, res, path, db, dependencies) {
     if (expiryDate && (!Number.isFinite(+expiryDate) || +expiryDate <= Date.now()
       || expiryDate.toISOString().slice(0, 10) !== expiry)) invalid('Датата на изтичане трябва да е в бъдеще.');
     const invitation = random();
+    const ciphertext=sealInvitation(id,invitation);
     const [changed] = await db`
       WITH updated AS (
-        INSERT INTO invitations(household_id, token_hash, expires_at)
-        SELECT id, ${hash(invitation)}, ${expiryDate?.toISOString() ?? null}::timestamptz
+        INSERT INTO invitations(household_id, token_hash, expires_at, token_ciphertext)
+        SELECT id, ${hash(invitation)}, ${expiryDate?.toISOString() ?? null}::timestamptz, ${ciphertext}
         FROM households WHERE id = ${id} AND archived_at IS NULL
-        ON CONFLICT (household_id) DO UPDATE SET token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at, issued_at = now()
+        ON CONFLICT (household_id) DO UPDATE SET token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at, token_ciphertext=EXCLUDED.token_ciphertext, issued_at = now()
         RETURNING household_id
       ), revoked AS (
         DELETE FROM guest_sessions WHERE household_id IN (SELECT household_id FROM updated)
@@ -399,7 +421,7 @@ export async function handleV2(req, res, path, db, dependencies) {
       SELECT household_id FROM updated
     `;
     if (!changed) missing('Няма такова активно домакинство.');
-    return json(res, 200, { url: origin + '/#invite=' + encodeURIComponent(id + '.' + invitation) });
+    return json(res, 200, { url: invitationUrl(origin,id,invitation) });
   }
   if (path === 'admin/family-photo' || path === 'admin/dish-photo') {
     const id = clean(body.id, 64);

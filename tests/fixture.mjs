@@ -14,7 +14,7 @@ export async function isolatedEvent(origin = 'https://example.test') {
   await pg.exec(migration);
   await pg.exec(migration);
   // Apply every additive release migration to the synthetic test database.
-  for (const name of ['002-third-night.sql','003-communications.sql','004-ai-usage.sql','005-community.sql']) {
+  for (const name of ['002-third-night.sql','003-communications.sql','004-ai-usage.sql','005-community.sql','006-invitation-vault.sql']) {
     const step = await read('migrations/' + name);
     await pg.exec(step);
     await pg.exec(step); // All new migrations must be idempotent.
