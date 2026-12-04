@@ -1,4 +1,5 @@
 import { partyApi, escapeHtml as e, stamp } from '../party-ui.js';
+import { recipeImageMarkup, recoverRecipeImage } from '../community-media.js';
 
 const $=id=>document.getElementById(id);
 const state={data:null,plan:[],role:'guest',view:'votes',layout:'food',recipe:'',chatRecipe:'',topic:'general',busy:false,refreshing:false,timer:null,pending:null,lastMessages:''};
@@ -55,7 +56,7 @@ function renderVotes(){
   }
   $('vote-results').innerHTML=scored.map(r=>{
     const percent=Math.round(100*r.people.length/Math.max(1,people.length));
-    return `<article class="vote-card">${r.group!=='drink'?`<img src="/food/${encodeURIComponent(r.id)}-320.webp" alt="${e(r.label)}" width="320" height="160" loading="lazy">`:''}<div class="vote-card-content"><p class="small-caps">${e(groupTitle(r.group))}</p><h3>${e(r.label)}</h3><div class="vote-meta"><strong>${r.people.length} ${r.people.length===1?'избор':'избора'}</strong><span>${percent}% от ${people.length}</span></div><div class="vote-bar" role="img" aria-label="${r.people.length} от ${people.length} участници"><span style="width:${percent}%"></span></div><details><summary>Виж кой е избрал (${r.people.length})</summary><div class="voters">${chips(r.people)}</div></details><button type="button" class="text-action" data-reason="${e(r.id)}">Как се вписва в менюто?</button></div></article>`;
+    return `<article class="vote-card">${recipeImageMarkup(r.id,r.label)}<div class="vote-card-content"><p class="small-caps">${e(groupTitle(r.group))}</p><h3>${e(r.label)}</h3><div class="vote-meta"><strong>${r.people.length} ${r.people.length===1?'избор':'избора'}</strong><span>${percent}% от ${people.length}</span></div><div class="vote-bar" role="img" aria-label="${r.people.length} от ${people.length} участници"><span style="width:${percent}%"></span></div><details><summary>Виж кой е избрал (${r.people.length})</summary><div class="voters">${chips(r.people)}</div></details><button type="button" class="text-action" data-reason="${e(r.id)}">Как се вписва в менюто?</button></div></article>`;
   }).join('') || empty('Няма отбелязани избори в този филтър. Липсата на избор не означава отрицателен глас.');
 }
 function renderReasons(){
@@ -70,7 +71,7 @@ function renderReasons(){
   $('menu-reasons').innerHTML=show.map(id=>{
     const traditions=state.data.families.filter(f=>f.confirmed&&f.traditions.includes(id));
     const supporters=voters(id),links=id==='nuggets'?[...new Map(state.plan.map(p=>[p.mealId,p])).values()]:state.plan.filter(p=>p.recipeId===id),children=supporters.filter(p=>p.child).length;
-    return `<article class="reason-card" id="recipe-${e(id)}"><p class="small-caps">${id==='nuggets'?'ОРГАНИЗАТОРСКО РЕШЕНИЕ':links.length?'В РАБОТНОТО МЕНЮ':'ОЩЕ НЕ Е В МЕНЮТО'}</p><h3>${e(recipeLabel(id))}</h3><p>${id==='nuggets'?'Заместващ вариант за всичките 6 деца. Не е резултат от гласуване.':`${supporters.length} от ${eligible().length} идващи участници са го избрали лично${children?`, включително ${children} ${children===1?'дете':'деца'}`:''}. ${supporters.length?'Това е предпочитание, а не потвърден брой порции.':traditions.length?'Има отделен семеен избор за традицията, показан по-долу.':'Добавено е като предложение за разнообразие или организация; няма отбелязани гласове.'}`}</p>${supporters.length?`<div class="voters">${chips(supporters)}</div>`:''}${traditions.length?`<p class="helper">Семеен избор за традицията: ${traditions.map(f=>e(f.title)).join("; ")}. Семействата не се броят като индивидуални гласове.</p>`:""}${links.length?`<ul>${links.map(l=>`<li><a href="/menu/#day=${e(l.day)}">${e(dayLabels[l.day])} · ${e(l.mealTitle)}</a></li>`).join('')}</ul>`:'<p class="helper">Няма планирано хранене с това ястие. Предложи включване в общия разговор.</p>'}<button type="button" class="text-action" data-discuss="${e(id)}">Обсъди това ястие</button></article>`;
+    return `<article class="reason-card" id="recipe-${e(id)}">${recipeImageMarkup(id,recipeLabel(id))}<p class="small-caps">${id==='nuggets'?'ОРГАНИЗАТОРСКО РЕШЕНИЕ':links.length?'В РАБОТНОТО МЕНЮ':'ОЩЕ НЕ Е В МЕНЮТО'}</p><h3>${e(recipeLabel(id))}</h3><p>${id==='nuggets'?'Заместващ вариант за всичките 6 деца. Не е резултат от гласуване.':`${supporters.length} от ${eligible().length} идващи участници са го избрали лично${children?`, включително ${children} ${children===1?'дете':'деца'}`:''}. ${supporters.length?'Това е предпочитание, а не потвърден брой порции.':traditions.length?'Има отделен семеен избор за традицията, показан по-долу.':'Добавено е като предложение за разнообразие или организация; няма отбелязани гласове.'}`}</p>${supporters.length?`<div class="voters">${chips(supporters)}</div>`:''}${traditions.length?`<p class="helper">Семеен избор за традицията: ${traditions.map(f=>e(f.title)).join("; ")}. Семействата не се броят като индивидуални гласове.</p>`:""}${links.length?`<ul>${links.map(l=>`<li><a href="/menu/#day=${e(l.day)}">${e(dayLabels[l.day])} · ${e(l.mealTitle)}</a></li>`).join('')}</ul>`:'<p class="helper">Няма планирано хранене с това ястие. Предложи включване в общия разговор.</p>'}<button type="button" class="text-action" data-discuss="${e(id)}">Обсъди това ястие</button></article>`;
   }).join('');
 }
 function setView(view,updateHash=true){
@@ -168,7 +169,7 @@ document.addEventListener('click',event=>{
   if(button.dataset.discuss)discuss(button.dataset.discuss);
   if(button.id==='clear-context')showContext('');
 });
-document.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement)event.target.hidden=true;},true);
+document.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement)recoverRecipeImage(event.target);},true);
 document.addEventListener('visibilitychange',()=>{clearTimeout(state.timer);if(!document.hidden&&state.view==='chat')void refreshChat();});
 window.addEventListener('pagehide',()=>clearTimeout(state.timer));
 window.addEventListener('hashchange',()=>{if(!state.data)return;const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('recipe'))selectReason(hash.get('recipe'));else setView(hash.get('view')||'votes',false);});

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320" role="img" aria-labelledby="title">
+<title id="title">Безалкохолно — илюстрация</title><defs><linearGradient id="paper" x2="1" y2="1"><stop stop-color="#f3f0e5"/><stop offset="1" stop-color="#e4eadc"/></linearGradient><linearGradient id="glass"><stop stop-color="#ffffff" stop-opacity=".6"/><stop offset=".6" stop-color="#e4efe7" stop-opacity=".2"/><stop offset="1" stop-color="#bed5c7" stop-opacity=".45"/></linearGradient></defs>
+<path fill="url(#paper)" d="M0 0H640V320H0Z"/><circle cx="321" cy="143" r="120" fill="#fbf9f1" opacity=".7"/><ellipse cx="322" cy="270" rx="157" ry="12" fill="#345941" opacity=".09"/>
+<path d="M260 67H380L365 246Q320 261 275 246Z" fill="url(#glass)" stroke="#8aaba4" stroke-width="3"/>
+<path d="M269 121H371L358 237Q320 250 282 237Z" fill="#8e4d32" opacity=".87"/>
+<ellipse cx="320" cy="121" rx="51" ry="7" fill="#8e4d32"/>
+<g fill="#fff7de" opacity=".8"><circle cx="301" cy="150" r="3"/><circle cx="334" cy="170" r="4"/><circle cx="312" cy="200" r="2"/><circle cx="345" cy="136" r="2"/></g><path d="M278 85L291 225M362 82L350 226" fill="none" stroke="white" stroke-width="6" opacity=".65" stroke-linecap="round"/>
+<ellipse cx="320" cy="67" rx="60" ry="8" fill="none" stroke="#9ab4ab" stroke-width="3"/><g fill="#efeee3" opacity=".8"><path d="M286 125L309 127L306 148L283 146Z"/><path d="M332 135L354 130L359 150L337 155Z"/></g>
+<g stroke="#8f9e79" stroke-width="2" fill="none" opacity=".35"><path d="M41 320Q49 268 93 251M56 293Q40 272 32 274M66 279Q65 256 73 250M80 264Q91 267 105 260"/><path d="M601 0Q585 43 555 59M588 30Q607 34 614 28M575 45Q576 60 568 67"/></g></svg>
