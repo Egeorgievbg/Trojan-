@@ -74,11 +74,13 @@ function renderReasons(){
     return `<article class="reason-card" id="recipe-${e(id)}">${recipeImageMarkup(id,recipeLabel(id))}<p class="small-caps">${id==='nuggets'?'ОРГАНИЗАТОРСКО РЕШЕНИЕ':links.length?'В РАБОТНОТО МЕНЮ':'ОЩЕ НЕ Е В МЕНЮТО'}</p><h3>${e(recipeLabel(id))}</h3><p>${id==='nuggets'?'Заместващ вариант за всичките 6 деца. Не е резултат от гласуване.':`${supporters.length} от ${eligible().length} идващи участници са го избрали лично${children?`, включително ${children} ${children===1?'дете':'деца'}`:''}. ${supporters.length?'Това е предпочитание, а не потвърден брой порции.':traditions.length?'Има отделен семеен избор за традицията, показан по-долу.':'Добавено е като предложение за разнообразие или организация; няма отбелязани гласове.'}`}</p>${supporters.length?`<div class="voters">${chips(supporters)}</div>`:''}${traditions.length?`<p class="helper">Семеен избор за традицията: ${traditions.map(f=>e(f.title)).join("; ")}. Семействата не се броят като индивидуални гласове.</p>`:""}${links.length?`<ul>${links.map(l=>`<li><a href="/menu/#day=${e(l.day)}">${e(dayLabels[l.day])} · ${e(l.mealTitle)}</a></li>`).join('')}</ul>`:'<p class="helper">Няма планирано хранене с това ястие. Предложи включване в общия разговор.</p>'}<button type="button" class="text-action" data-discuss="${e(id)}">Обсъди това ястие</button></article>`;
   }).join('');
 }
+const topicLabels={general:'Общ разговор',menu:'Меню и ястия',shopping:'Покупки и бюджет',organization:'Организация и задачи'};
 function setView(view,updateHash=true){
   state.view=['votes','why','chat'].includes(view)?view:'votes';
   document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===state.view)));
-  document.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==state.view);
-  if(updateHash)history.replaceState(null,'','#'+new URLSearchParams({view:state.view,...(state.recipe?{recipe:state.recipe}:{})}));
+  document.querySelectorAll('[data-panel]').forEach(p=>{p.id=`${p.dataset.panel}-panel`;p.hidden=p.dataset.panel!==state.view;});
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-controls',`${b.dataset.view}-panel`));
+  if(updateHash)history.replaceState(null,'','#'+new URLSearchParams({view:state.view,...(state.recipe?{recipe:state.recipe}:{}),...(state.view==='chat'?{topic:$('chat-topic').value}: {})}));
   clearTimeout(state.timer);state.timer=null;
   if(state.view==='chat')void refreshChat();
 }
@@ -128,13 +130,13 @@ async function refreshChat(){
   clearTimeout(state.timer);state.timer=null;
   if(state.refreshing || state.view!=='chat' || document.hidden)return;
   state.refreshing=true;const topic=$('chat-topic').value;
-  $('refresh-chat').disabled=true;$('chat-state').textContent='Зареждам разговора…';
+  $('refresh-chat').disabled=true;$('messages').setAttribute('aria-busy','true');$('chat-state').textContent=`Зареждам ${topicLabels[topic]||'разговора'}…`;
   try{
     const data=await partyApi(state.role+'/group/messages?topic='+encodeURIComponent(topic));
     if(topic!==$('chat-topic').value)return;
-    renderMessages(data.messages);$('chat-state').textContent='Обновено · '+stamp(new Date());
-  }catch(err){$('chat-state').textContent=err.message;}
-  finally{state.refreshing=false;$('refresh-chat').disabled=false;if(state.view==='chat'&&!document.hidden)state.timer=setTimeout(refreshChat,topic===$('chat-topic').value?30000:0);}
+    renderMessages(data.messages);$('chat-state').textContent=`${data.messages.length} ${data.messages.length===1?'съобщение':'съобщения'} · обновено ${stamp(new Date())}`;
+  }catch(err){$('chat-state').textContent=`Не успях да обновя ${topicLabels[topic]||'разговора'}. ${err.message||'Опитай отново.'}`;}
+  finally{state.refreshing=false;$('refresh-chat').disabled=false;$('messages').setAttribute('aria-busy','false');if(state.view==='chat'&&!document.hidden)state.timer=setTimeout(refreshChat,topic===$('chat-topic').value?30000:0);}
 }
 function updateCompose(){const text=$('message-body').value;$('message-count').textContent=text.length+' / 1200';$('send-message').disabled=state.busy||!text.trim();}
 $('message-form').addEventListener('submit',async event=>{
@@ -152,7 +154,7 @@ $('message-form').addEventListener('submit',async event=>{
   finally{state.busy=false;updateCompose();}
 });
 $('message-body').addEventListener('input',updateCompose);
-$('chat-topic').addEventListener('change',()=>{state.lastMessages='';$('messages').innerHTML='';void refreshChat();});
+$('chat-topic').addEventListener('change',()=>{state.lastMessages='';$('messages').innerHTML='';history.replaceState(null,'','#'+new URLSearchParams({view:'chat',topic:$('chat-topic').value}));void refreshChat();});
 $('refresh-chat').addEventListener('click',refreshChat);
 $('retry-access').addEventListener('click',start);
 $('refresh-votes').addEventListener('click',async()=>{const b=$('refresh-votes');b.disabled=true;showError();try{await loadResults();}catch(err){showError(err.message);}finally{b.disabled=false;}});
@@ -172,5 +174,5 @@ document.addEventListener('click',event=>{
 document.addEventListener('error',event=>{if(event.target instanceof HTMLImageElement)recoverRecipeImage(event.target);},true);
 document.addEventListener('visibilitychange',()=>{clearTimeout(state.timer);if(!document.hidden&&state.view==='chat')void refreshChat();});
 window.addEventListener('pagehide',()=>clearTimeout(state.timer));
-window.addEventListener('hashchange',()=>{if(!state.data)return;const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('recipe'))selectReason(hash.get('recipe'));else setView(hash.get('view')||'votes',false);});
+window.addEventListener('hashchange',()=>{if(!state.data)return;const hash=new URLSearchParams(location.hash.slice(1));if(hash.get('topic')&&topicLabels[hash.get('topic')])$('chat-topic').value=hash.get('topic');if(hash.get('recipe'))selectReason(hash.get('recipe'));else setView(hash.get('view')||'votes',false);});
 void start();
