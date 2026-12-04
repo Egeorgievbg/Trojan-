@@ -305,7 +305,7 @@ export function mountGuest({ app, link = '', onHome }) {
         : step === 2 && person ? preferences(person) : step === 3 ? familyPlan() : review();
       app.innerHTML = `<main class="t27 t27-guest">
         <header class="t27-top"><div class="t27-top-inner">
-          <div class="t27-split"><span class="t27-brand">${icon('cabin')} ТРОЯН · 2027</span>${action('save-exit', 'Запази и излез', 't27-text-btn', busy ? 'disabled' : '')}</div>
+            <div class="t27-split"><a class="t27-brand" href="/together/">${icon('cabin')} Нашият избор и чат</a>${action('save-exit', 'Запази и излез', 't27-text-btn', busy ? 'disabled' : '')}</div>
           <div class="t27-progress" role="progressbar" aria-label="Напредък" aria-valuemin="1" aria-valuemax="${stages.length}" aria-valuenow="${step + 1}">
             ${stages.map((_, index) => `<span class="${index <= step ? 'is-filled' : ''}"></span>`).join('')}</div>
           <div class="t27-person-context"><div class="t27-person-name"><span class="t27-person-icon">${icon(person ? 'person' : 'people')}</span><div>

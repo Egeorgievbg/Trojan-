@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { handleCommunity } from './community.js';
 import { handleCommunications, notifyOrganizerOfSubmission } from './communications.js';
 import { answerEventQuestion } from './ai-assistant.js';
 import { isDeepStrictEqual } from 'node:util';
@@ -251,6 +252,8 @@ const communicationPaths = new Set(['messages','message','messages/read','push/c
 const adminCommunicationPaths = new Set([...communicationPaths,'notifications','notifications/send']);
 
 const methods = {
+  'guest/community':'GET', 'guest/group/messages':'GET', 'guest/group/message':'POST',
+  'admin/community':'GET', 'admin/group/messages':'GET', 'admin/group/message':'POST',
   'guest/join': 'POST', 'guest/state': 'GET', 'guest/draft': 'POST', 'guest/confirm': 'POST',
   'guest/leave': 'POST', 'guest/photo': 'GET', 'dish-photo': 'GET',
   'guest/ai': 'POST', 'guest/messages': 'GET', 'guest/message': 'POST', 'guest/messages/read': 'POST',
@@ -301,6 +304,7 @@ export async function handleV2(req, res, path, db, dependencies) {
   if (path.startsWith('guest/')) {
     const id = await guestSession(db, tokenHash);
     if (!id) return json(res, 401, { message: 'Отвори отново личния семеен линк от Viber.' });
+    if (['guest/community','guest/group/messages','guest/group/message'].includes(path)) return handleCommunity(req,res,path,db,{role:'guest',householdId:id,json});
     if (path === 'guest/photo') return servePhoto(db, res, id, 'household');
     if (communicationPaths.has(path.slice('guest/'.length))) return handleCommunications(req,res,path,db,{role:'guest',householdId:id,json});
     if (path === 'guest/state') return json(res, 200, await guestBundle(db, id, settings, legacyState));
@@ -319,6 +323,7 @@ export async function handleV2(req, res, path, db, dependencies) {
     return servePhoto(db, res, clean(req.query?.id, 64), 'dish');
   }
   if (!organizer) return json(res, 401, { message: 'Само организаторът има достъп.' });
+  if (['admin/community','admin/group/messages','admin/group/message'].includes(path)) return handleCommunity(req,res,path,db,{role:'admin',json});
   if (adminCommunicationPaths.has(path.slice('admin/'.length))) return handleCommunications(req,res,path,db,{role:'admin',actor:String(organizer.email||''),json});
 
   if (path === 'admin/overview') return json(res, 200, await planner(db, settings, legacyRecipes));

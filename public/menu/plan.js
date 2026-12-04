@@ -7,7 +7,10 @@
  const tabs=[...document.querySelectorAll('[data-day-button]')],panels=[...document.querySelectorAll('[data-day]')];
  document.getElementById('date-tabs').hidden=false;
  function selectDay(id){tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dayButton===id)));panels.forEach(p=>p.hidden=p.dataset.day!==id);}
- tabs.forEach(b=>b.addEventListener('click',()=>selectDay(b.dataset.dayButton)));selectDay('31');
+ tabs.forEach(b=>b.addEventListener('click',()=>selectDay(b.dataset.dayButton)));
+ const hashDay=()=>new URLSearchParams(location.hash.slice(1)).get('day');
+ selectDay(tabs.some(b=>b.dataset.dayButton===hashDay())?hashDay():'31');
+ window.addEventListener('hashchange',()=>{if(tabs.some(b=>b.dataset.dayButton===hashDay()))selectDay(hashDay());});
  let currentItems=[];
  function calculate(){
   const small=document.getElementById('nugget-scenario').value==='baseline';
@@ -50,6 +53,7 @@
   meal.ingredients.forEach(i=>{const li=document.createElement('li'),title=document.createElement('span'),qty=document.createElement('strong');title.textContent=i.title;qty.textContent=number(i.quantity)+' '+i.unit;li.append(title,qty);ul.append(li);});host.append(ul);
   if(meal.nuggetPrimaryChildren)paragraph('Хапки за това хранене: 6 × 150 g = 900 g продукт.');
   paragraph(meal.cookingNote);paragraph('Количествата са ориентир по съществуващите рецептурни карти. Действителният добив, етикетите и размерите на порциите се проверяват при покупката.');
+  const evidence=document.createElement('a');evidence.className='solid-btn';evidence.textContent='Виж гласовете и обсъди';evidence.href='/together/#view=why&recipe='+encodeURIComponent(meal.id.split(':').pop());host.append(evidence);
   dialog.showModal();document.getElementById('dialog-close').focus();
  }));
  document.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.hidden=true;const note=document.createElement('p');note.className='helper';note.textContent=img.alt+' · изображението временно не е достъпно';img.insertAdjacentElement('afterend',note);},{once:true}));

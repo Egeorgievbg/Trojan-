@@ -22,7 +22,7 @@ export function homePage(overview, photos, countdown) {
   return `<header class="home-header">
     <div class="home-header-inner">
       <a class="home-brand" href="/" aria-label="Троян 2027 — начало">${icon('cabin')}<span>Троян <b>2027</b></span></a>
-      <nav aria-label="Основна навигация"><a href="/menu/">Меню и план</a><a href="#villa">Вилата</a><a href="#program">Програма</a>
+      <nav aria-label="Основна навигация"><a href="/menu/">Меню и план</a><a href="/together/">Нашият избор и чат</a><a href="#villa">Вилата</a><a href="#program">Програма</a>
         <button class="home-btn home-btn--pine" data-action="family">${icon('form')}<span>Анкета</span></button></nav>
     </div>
   </header>

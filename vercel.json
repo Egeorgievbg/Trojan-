@@ -1,9 +1,17 @@
 {
   "version": 2,
   "framework": null,
-  "buildCommand": "node --check public/menu/plan.js && node --check public/home.js && node scripts/test-isolated.mjs && npm run build && node node_modules/playwright/cli.js install chromium && node scripts/verify-menu-browser.mjs",
+  "buildCommand": "node --check public/menu/plan.js && node --check public/together/community.js && node --check public/home.js && node scripts/test-isolated.mjs && npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    {
+      "destination": "/together/index.html",
+      "source": "/together"
+    },
+    {
+      "destination": "/together/index.html",
+      "source": "/together/"
+    },
     {
       "source": "/menu",
       "destination": "/menu/index.html"

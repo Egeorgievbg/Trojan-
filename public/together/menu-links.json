@@ -1,0 +1,205 @@
+[
+  {
+    "day": "31",
+    "recipeId": "sandwich",
+    "title": "Сандвичи със сирене",
+    "mealTitle": "Добре дошли на масата",
+    "mealId": "31-snack"
+  },
+  {
+    "day": "31",
+    "recipeId": "fruit",
+    "title": "Плато със сезонни плодове",
+    "mealTitle": "Добре дошли на масата",
+    "mealId": "31-snack"
+  },
+  {
+    "day": "31",
+    "recipeId": "chicken-skewers",
+    "title": "Пилешки шишчета",
+    "mealTitle": "Нашата празнична вечеря",
+    "mealId": "31-dinner"
+  },
+  {
+    "day": "31",
+    "recipeId": "pork-neck",
+    "title": "Свински врат на скара",
+    "mealTitle": "Нашата празнична вечеря",
+    "mealId": "31-dinner"
+  },
+  {
+    "day": "31",
+    "recipeId": "kebapche",
+    "title": "Кебапчета на скара",
+    "mealTitle": "Нашата празнична вечеря",
+    "mealId": "31-dinner"
+  },
+  {
+    "day": "31",
+    "recipeId": "snezhanka",
+    "title": "Салата Снежанка",
+    "mealTitle": "Нашата празнична вечеря",
+    "mealId": "31-dinner"
+  },
+  {
+    "day": "31",
+    "recipeId": "ruska",
+    "title": "Руска салата",
+    "mealTitle": "Нашата празнична вечеря",
+    "mealId": "31-dinner"
+  },
+  {
+    "day": "31",
+    "recipeId": "grilled-veg",
+    "title": "Грил зеленчуци",
+    "mealTitle": "Нашата празнична вечеря",
+    "mealId": "31-dinner"
+  },
+  {
+    "day": "31",
+    "recipeId": "potatoes",
+    "title": "Печени картофи",
+    "mealTitle": "Нашата празнична вечеря",
+    "mealId": "31-dinner"
+  },
+  {
+    "day": "31",
+    "recipeId": "fruit",
+    "title": "Плато със сезонни плодове",
+    "mealTitle": "Нашата празнична вечеря",
+    "mealId": "31-dinner"
+  },
+  {
+    "day": "31",
+    "recipeId": "lokum-banitsa",
+    "title": "Баница с локум",
+    "mealTitle": "Нашата празнична вечеря",
+    "mealId": "31-dinner"
+  },
+  {
+    "day": "31",
+    "recipeId": "fortune-banitsa",
+    "title": "Солена баница с късмети",
+    "mealTitle": "Нашата празнична вечеря",
+    "mealId": "31-dinner"
+  },
+  {
+    "day": "01",
+    "recipeId": "pancakes",
+    "title": "Палачинки",
+    "mealTitle": "Бавна сутрин с палачинки",
+    "mealId": "01-breakfast"
+  },
+  {
+    "day": "01",
+    "recipeId": "fruit",
+    "title": "Плато със сезонни плодове",
+    "mealTitle": "Бавна сутрин с палачинки",
+    "mealId": "01-breakfast"
+  },
+  {
+    "day": "01",
+    "recipeId": "chicken-soup",
+    "title": "Пилешка супа",
+    "mealTitle": "Нещо топло след разходката",
+    "mealId": "01-lunch"
+  },
+  {
+    "day": "01",
+    "recipeId": "fruit",
+    "title": "Плато със сезонни плодове",
+    "mealTitle": null,
+    "mealId": "01-snack-proposed"
+  },
+  {
+    "day": "01",
+    "recipeId": "cake",
+    "title": "Домашна торта",
+    "mealTitle": null,
+    "mealId": "01-snack-proposed"
+  },
+  {
+    "day": "01",
+    "recipeId": "chicken-rice",
+    "title": "Пиле с ориз",
+    "mealTitle": "Уютна вечер с пиле и ориз",
+    "mealId": "01-dinner"
+  },
+  {
+    "day": "01",
+    "recipeId": "potatoes",
+    "title": "Печени картофи",
+    "mealTitle": "Уютна вечер с пиле и ориз",
+    "mealId": "01-dinner"
+  },
+  {
+    "day": "02",
+    "recipeId": "cheese-banitsa",
+    "title": "Баница със сирене",
+    "mealTitle": "Аромат на топла баница",
+    "mealId": "02-breakfast"
+  },
+  {
+    "day": "02",
+    "recipeId": "pasta",
+    "title": "Паста с доматен сос",
+    "mealTitle": "Лесен обяд, повече свободно време",
+    "mealId": "02-lunch"
+  },
+  {
+    "day": "02",
+    "recipeId": "grilled-veg",
+    "title": "Грил зеленчуци",
+    "mealTitle": "Лесен обяд, повече свободно време",
+    "mealId": "02-lunch"
+  },
+  {
+    "day": "02",
+    "recipeId": "yogurt-fruit",
+    "title": "Кисело мляко с плодове",
+    "mealTitle": null,
+    "mealId": "02-snack-proposed"
+  },
+  {
+    "day": "02",
+    "recipeId": "sandwich",
+    "title": "Сандвичи със сирене",
+    "mealTitle": null,
+    "mealId": "02-snack-proposed"
+  },
+  {
+    "day": "02",
+    "recipeId": "kebapche",
+    "title": "Кебапчета на скара",
+    "mealTitle": "Още една вечер край скарата",
+    "mealId": "02-dinner"
+  },
+  {
+    "day": "02",
+    "recipeId": "chicken-skewers",
+    "title": "Пилешки шишчета",
+    "mealTitle": "Още една вечер край скарата",
+    "mealId": "02-dinner"
+  },
+  {
+    "day": "02",
+    "recipeId": "potatoes",
+    "title": "Печени картофи",
+    "mealTitle": "Още една вечер край скарата",
+    "mealId": "02-dinner"
+  },
+  {
+    "day": "02",
+    "recipeId": "snezhanka",
+    "title": "Салата Снежанка",
+    "mealTitle": "Още една вечер край скарата",
+    "mealId": "02-dinner"
+  },
+  {
+    "day": "03",
+    "recipeId": "pancakes",
+    "title": "Палачинки",
+    "mealTitle": "Последно кафе, още една палачинка",
+    "mealId": "03-breakfast"
+  }
+]
