@@ -16,13 +16,14 @@ export function thankYouSection(model, reviewMarkup) {
       <p class="t27-kicker">БЛАГОДАРИМ ВИ · ТРОЯН 2027</p>
       <h2>Готово, ${e(model.family.title)}! 🎉</h2>
       <p>Отговорите са потвърдени и могат да бъдат редактирани.</p>
+      <p><a class="t27-btn t27-btn--primary" href="/together/">Виж общия избор и разговора</a> <a class="t27-btn t27-btn--line" href="/menu/">Меню по дни</a></p>
       <p class="t27-pill">Потвърдено на ${e(stamp(model.status.submittedAt))}</p>
       <button type="button" class="t27-btn t27-btn--line" data-action27="push-settings">🔔 Управление на известията</button>
     </div>
     <details class="t27-fold" open><summary>Вашите отговори и нощувки</summary>
       <div class="t27-stack">${reviewMarkup}</div></details>
     <section class="t27-card t27-stack"><h2>Кой какво е заявил да донесе</h2>
-      <p class="t27-help">Само потвърдените приноси за общата организация. Личните предпочитания остават поверителни.</p>
+      <p class="t27-help">Предложения от изпратените анкети. Изпратено предложение не означава одобрен принос, наличен продукт или приспадната сума. Общите гласове са в „Нашият избор“; личните бележки и ограничения остават поверителни.</p>
       ${list}
     </section>
   </section>`;

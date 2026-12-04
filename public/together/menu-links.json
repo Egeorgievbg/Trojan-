@@ -108,14 +108,14 @@
     "day": "01",
     "recipeId": "fruit",
     "title": "Плато със сезонни плодове",
-    "mealTitle": null,
+    "mealTitle": "Следобедно хапване · предложение",
     "mealId": "01-snack-proposed"
   },
   {
     "day": "01",
     "recipeId": "cake",
     "title": "Домашна торта",
-    "mealTitle": null,
+    "mealTitle": "Следобедно хапване · предложение",
     "mealId": "01-snack-proposed"
   },
   {
@@ -157,14 +157,14 @@
     "day": "02",
     "recipeId": "yogurt-fruit",
     "title": "Кисело мляко с плодове",
-    "mealTitle": null,
+    "mealTitle": "Следобедно хапване · предложение",
     "mealId": "02-snack-proposed"
   },
   {
     "day": "02",
     "recipeId": "sandwich",
     "title": "Сандвичи със сирене",
-    "mealTitle": null,
+    "mealTitle": "Следобедно хапване · предложение",
     "mealId": "02-snack-proposed"
   },
   {

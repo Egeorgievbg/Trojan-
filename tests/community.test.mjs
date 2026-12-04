@@ -8,7 +8,7 @@ import {isolatedEvent} from './fixture.mjs';
 test('shared projection uses confirmed canonical choices and never returns private fields',()=>{
   const base={household_id:'h',title:'Synthetic family',questionnaire_version:1,submitted_revision:2,submitted_at:'2026-12-01',id:'p',name:'Person',child:false,attendance:'yes'};
   const data=projectVotes([{...base,selected:{breakfast:['pancakes','pancakes','unknown'],main:['pancakes','kyufte']},restriction:{status:'has'},note:'SECRET',draft:{secret:true}},
-    {...base,id:'draft-person',submitted_revision:null,selected:{main:['kebapche']}}]);
+    {...base,id:'unconfirmed-person',submitted_revision:null,selected:{main:['kebapche']}}]);
   assert.deepEqual(data.people[0].selected,['pancakes','kyufte']);
   assert.deepEqual(data.people[1].selected,[]);
   assert.equal(data.recipes.find(r=>r.id==='pancakes').label,'Палачинки');
