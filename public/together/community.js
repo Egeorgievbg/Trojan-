@@ -60,6 +60,7 @@ function renderVotes(){
 }
 function renderReasons(){
   const ids=[...new Set([...state.plan.map(p=>p.recipeId),'nuggets'])];
+  if(state.recipe && !ids.includes(state.recipe) && state.data.recipes.some(r=>r.id===state.recipe))ids.push(state.recipe);
   fillOptions('why-filter',ids.map(id=>({id,label:recipeLabel(id)})).sort((a,b)=>a.label.localeCompare(b.label,'bg')),'Цялото предложено меню');
   const selected=$('why-filter').value;
   // A selected survey choice may be absent from the working menu; keep its actual provenance visible.

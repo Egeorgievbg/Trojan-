@@ -38,7 +38,7 @@ export function homePage(overview, photos, countdown) {
           <p class="home-intro">Четири дни заедно. Подготвяме менюто, игрите и празничната вечеря.</p>
           <div class="home-actions">
             <button class="home-btn home-btn--gold" data-action="family">Попълни за семейството ${icon('next')}</button>
-            <a class="home-btn home-btn--ghost" href="/menu/">Разгледай менюто</a><a class="home-btn home-btn--ghost" href="#villa">${icon('camera')} Разгледай вилата</a>
+            <a class="home-btn home-btn--ghost" href="/menu/">Разгледай менюто</a><a class="home-btn home-btn--ghost" href="/together/">Нашият избор и общ чат</a><a class="home-btn home-btn--ghost" href="#villa">${icon('camera')} Разгледай вилата</a>
           </div>
           <div class="home-hero-micro" aria-label="Основни факти за събирането">
             <span>4 ДНИ</span><span>3 НОЩУВКИ</span><span>9 ХРАНЕНИЯ</span>
