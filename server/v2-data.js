@@ -17,7 +17,7 @@ export const validId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9-]
 export const array = value => Array.isArray(value) ? value : [];
 const own = (map, id) => typeof id === 'string' && Object.hasOwn(map, id);
 const groups = new Set(FOOD_GROUPS.map(group => group.id));
-const mealKinds = new Set([...MEALS.map(meal => meal.kind), 'midnight']);
+const mealKinds = new Set([...MEALS.map(meal => meal.kind), 'midnight', 'light']);
 const mealIds = new Set(MEALS.map(meal => meal.id));
 const nightIds = new Set(NIGHTS.map(day => day.id));
 const units = new Set(['g', 'ml', 'бр']);

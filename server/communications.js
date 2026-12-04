@@ -20,6 +20,7 @@ function safeSubscription(sub) {
 async function storeSubscription(db, role, householdId, sub, cats) {
   const data = safeSubscription(sub);
   const chosen = safeCategories(cats);
+  if (!pushConfigured()) error(503,'Известията още не са конфигурирани от организатора.');
   const [existing] = await db`SELECT recipient_role, household_id FROM t27_push_subscriptions WHERE endpoint_hash = ${data.hash}`;
   if (existing && (existing.recipient_role !== role || existing.household_id !== householdId)) {
     error(409, 'Това устройство е регистрирано към друг профил. Откажи разрешението в предишния профил.');
@@ -106,7 +107,7 @@ export async function handleCommunications(req, res, path, db, { role, household
   if (!Object.hasOwn(allowed,route)) error(404,'Непознат маршрут.');
   if (req.method !== allowed[route]) error(405,'Непозволен метод.');
   if(route === 'push/config') return json(res,200,{ enabled:pushConfigured(), publicKey:pushConfigured() ? process.env.VAPID_PUBLIC_KEY : '', categories:[...categories] });
-  if (route === 'push/subscribe' && !pushConfigured()) error(503,'Известията още не са конфигурирани от организатора.');
+
   if(route === 'push/subscribe') return json(res,200,await storeSubscription(db,role,householdId,body.subscription,body.categories));
   if(route === 'push/unsubscribe') return json(res,200,await removeSubscription(db,role,householdId,body.endpoint));
   if(route === 'messages') {
