@@ -1,9 +1,17 @@
 {
   "version": 2,
   "framework": null,
-  "buildCommand": "npm run build",
+  "buildCommand": "node --check public/menu/plan.js && node --check public/home.js && node --experimental-test-module-mocks --test --test-concurrency=1 tests/*.test.mjs && npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    {
+      "source": "/menu",
+      "destination": "/menu/index.html"
+    },
+    {
+      "source": "/menu/",
+      "destination": "/menu/index.html"
+    },
     {
       "source": "/api/:path*",
       "destination": "/api/index?path=:path*"

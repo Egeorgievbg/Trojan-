@@ -1,0 +1,17 @@
+{
+  "source": "organizer-confirmed local presentation",
+  "mealCount": 9,
+  "items": 43,
+  "subtotalCents": 44570,
+  "reserveCents": 4457,
+  "totalCents": 49027,
+  "familySharesCents": [
+    12257,
+    12257,
+    12257,
+    12256
+  ],
+  "forecastOnly": true,
+  "noPersonalAnswersPublished": true,
+  "generatedAtUTC": "2026-12-04T10:57:06.3911358Z"
+}
