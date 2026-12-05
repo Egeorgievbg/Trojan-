@@ -27,6 +27,9 @@ function renderSummary(){
     [confirmed+' / '+d.families.length,'потвърдени семейства'],[people.length,'идващи участници'],
     [people.filter(p=>p.child).length,'деца'],[people.filter(p=>p.selected.length).length,'с отбелязан избор']
   ].map(([value,label])=>`<div class="community-stat"><strong>${e(value)}</strong><span>${e(label)}</span></div>`).join('');
+  const planned=new Set(state.plan.map(item=>item.recipeId));
+  const selected=new Set(people.flatMap(person=>person.selected));
+  $('community-brief').textContent=`${confirmed} от ${d.families.length} семейства са потвърдили участие. ${planned.size} ястия са в работното меню, а ${selected.size} имат поне един отбелязан избор. Менюто остава предложение за общо обсъждане.`;
   $('family-status').innerHTML=d.families.map(f=>`<div class="family-state"><strong>${e(f.title)}</strong><small>${f.confirmed?'Потвърдена · '+e(stamp(f.submittedAt)):'Очакваме потвърждение'}</small></div>`).join('');
   for(const [index,family] of d.families.entries()){
     const row=$('family-status').children[index];
@@ -45,7 +48,14 @@ function renderVotes(){
   const people=filteredPeople(),group=$('group-filter').value,search=$('vote-search').value.trim().toLocaleLowerCase('bg');
   const choices=state.data.recipes.filter(r=>(!group||r.group===group)&&r.label.toLocaleLowerCase('bg').includes(search));
   const scored=choices.map(r=>({...r,people:voters(r.id,people)})).filter(r=>r.people.length).sort((a,b)=>b.people.length-a.people.length||a.label.localeCompare(b.label,'bg'));
-  $('filter-summary').textContent=`${people.length} потвърдени идващи участници · ${scored.length} избрани ястия и напитки`;
+  const active=[
+    $('family-filter').value?`семейство: ${$('family-filter').selectedOptions[0].text}`:'',
+    $('person-filter').value?`човек: ${$('person-filter').selectedOptions[0].text}`:'',
+    $('group-filter').value?`категория: ${$('group-filter').selectedOptions[0].text}`:'',
+    $('age-filter').value?`участници: ${$('age-filter').selectedOptions[0].text}`:'',
+    search?`търсене: „${search}“`:''
+  ].filter(Boolean);
+  $('filter-summary').textContent=`${people.length} потвърдени идващи участници · ${scored.length} избрани ястия и напитки${active.length?` · Филтри: ${active.join(' · ')}`:''}`;
   if(state.layout==='people'){
     const ids=new Set(choices.map(r=>r.id));
     $('vote-results').innerHTML=people.map(p=>{

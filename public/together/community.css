@@ -9,3 +9,4 @@
 .reason-card>.community-media{align-self:stretch;width:calc(100% + 44px);margin:-22px -22px 20px}
 .image-unavailable{position:absolute;left:10px;right:10px;bottom:10px;padding:5px 8px;border-radius:4px;background:rgba(255,255,255,.92);color:var(--ink,#1d2b24);font-size:.75rem;text-align:center}
 .community-media img[hidden]{display:none}
+.community-brief{margin:0 0 24px;padding:14px 18px;border-left:4px solid var(--pine);background:#e8ede5;color:var(--ink);font-size:14px;line-height:1.55}
