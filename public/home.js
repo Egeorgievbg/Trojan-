@@ -38,7 +38,7 @@ export function homePage(overview, photos, countdown) {
           <p class="home-intro">Четири дни заедно. Подготвяме менюто, игрите и празничната вечеря.</p>
           <div class="home-actions">
             <button class="home-btn home-btn--gold" data-action="family">Попълни за семейството ${icon('next')}</button>
-            <a class="home-btn home-btn--ghost" href="/menu/">Разгледай менюто</a><a class="home-btn home-btn--ghost" href="/together/">Нашият избор и общ чат</a><a class="home-btn home-btn--ghost" href="#villa">${icon('camera')} Разгледай вилата</a>
+            <a class="home-btn home-btn--ghost" href="/menu/">Разгледай менюто</a><a class="home-btn home-btn--ghost" href="/offers.html">Цени и брошури</a><a class="home-btn home-btn--ghost" href="/together/">Нашият избор и общ чат</a><a class="home-btn home-btn--ghost" href="#villa">${icon('camera')} Разгледай вилата</a>
           </div>
           <div class="home-hero-micro" aria-label="Основни факти за събирането">
             <span>4 ДНИ</span><span>3 НОЩУВКИ</span><span>9 ХРАНЕНИЯ</span>
@@ -51,7 +51,7 @@ export function homePage(overview, photos, countdown) {
         </div>
       </div>
     </section>
-    <section class="home-section home-basics" aria-labelledby="home-plan">
+    <a href="/offers.html" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;background:#123d35;color:#fff9e9;padding:24px 5%;font:500 16px/1.5 system-ui;text-decoration:none"><span><small style="letter-spacing:2px;color:#edce8f">ПЛЕВЕН · 14–27 ДЕКЕМВРИ 2026</small><br><b style="font:normal clamp(24px,4vw,36px) Georgia">Бюджет и брошури</b><br>43 покупки · 4 магазина · 4 семейства</span><span style="background:#f6d692;color:#123d35;border-radius:30px;padding:12px 20px;font-weight:bold">Сравни цените →</span></a><section class="home-section home-basics" aria-labelledby="home-plan">
       <h2 id="home-plan">Подготовка за празника</h2>
       <div class="home-grid">${features.map(([mark, title, copy]) => `<article class="home-feature" data-home-motion>
         <span class="home-feature-icon">${icon(mark)}</span><div><h3>${title}</h3><p>${copy}</p></div>
