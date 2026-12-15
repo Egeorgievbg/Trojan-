@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { sealInvitation, parseInvitation, savedInvitation, invitationUrl } from './invitation-vault.js';
 import { handleCommunity } from './community.js';
+import { handleMenuBallots } from './menu-ballots.js';
 import { handleCommunications, notifyOrganizerOfSubmission } from './communications.js';
 import { answerEventQuestion } from './ai-assistant.js';
 import { isDeepStrictEqual } from 'node:util';
@@ -255,6 +256,7 @@ const adminCommunicationPaths = new Set([...communicationPaths,'notifications','
 const methods = {
   'admin/invitation':'GET', 'admin/invitation/restore':'POST',
   'guest/community':'GET', 'guest/group/messages':'GET', 'guest/group/message':'POST',
+  'menu/votes':'GET', 'menu/votes/edit':'POST',
   'admin/community':'GET', 'admin/group/messages':'GET', 'admin/group/message':'POST',
   'guest/join': 'POST', 'guest/state': 'GET', 'guest/draft': 'POST', 'guest/confirm': 'POST',
   'guest/leave': 'POST', 'guest/photo': 'GET', 'dish-photo': 'GET',
@@ -280,6 +282,7 @@ export async function handleV2(req, res, path, db, dependencies) {
   const body = object(req.body);
   const session = cookie(req, 'troian_guest');
   const tokenHash = session ? hash(session) : '';
+  if (path === 'menu/votes' || path === 'menu/votes/edit') return handleMenuBallots(req, res, db, { json });
   if (path === 'guest/join') {
     const { familyId, invite } = body;
     if (!validId(familyId) || typeof invite !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(invite)) {

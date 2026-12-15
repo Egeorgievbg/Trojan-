@@ -51,7 +51,7 @@ export function homePage(overview, photos, countdown) {
         </div>
       </div>
     </section>
-    <a href="/offers.html" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;background:#123d35;color:#fff9e9;padding:24px 5%;font:500 16px/1.5 system-ui;text-decoration:none"><span><small style="letter-spacing:2px;color:#edce8f">ПЛЕВЕН · 14–27 ДЕКЕМВРИ 2026</small><br><b style="font:normal clamp(24px,4vw,36px) Georgia">Бюджет и брошури</b><br>43 покупки · 4 магазина · 4 семейства</span><span style="background:#f6d692;color:#123d35;border-radius:30px;padding:12px 20px;font-weight:bold">Сравни цените →</span></a><section class="home-section home-basics" aria-labelledby="home-plan">
+    <a href="/offers.html" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;background:#123d35;color:#fff9e9;padding:24px 5%;font:500 16px/1.5 system-ui;text-decoration:none"><span><small style="letter-spacing:2px;color:#edce8f">ПЛЕВЕН · 14–27 ДЕКЕМВРИ 2026</small><br><b style="font:normal clamp(24px,4vw,36px) Georgia">Бюджет и брошури</b><br>Kaufland · Lidl · METRO · BILLA</span><span style="background:#f6d692;color:#123d35;border-radius:30px;padding:12px 20px;font-weight:bold">Сравни цените →</span></a><section class="home-section home-basics" aria-labelledby="home-plan">
       <h2 id="home-plan">Подготовка за празника</h2>
       <div class="home-grid">${features.map(([mark, title, copy]) => `<article class="home-feature" data-home-motion>
         <span class="home-feature-icon">${icon(mark)}</span><div><h3>${title}</h3><p>${copy}</p></div>

@@ -1,9 +1,7 @@
 'use strict';
 (() => {
  const data=JSON.parse(document.getElementById('plan-data').textContent);
- const euro=c=>new Intl.NumberFormat('bg-BG',{style:'currency',currency:'EUR'}).format(c/100);
  const number=n=>new Intl.NumberFormat('bg-BG',{maximumFractionDigits:2}).format(n);
- const amount=(item,small,alcohol)=>({qty:item.id==='nuggets'&&small?3.6:item.qty,cents:item.category==='Алкохол по избор'&&!alcohol?0:Math.round((item.id==='nuggets'&&small?3.6:item.qty)*item.rate*100)});
  const tabs=[...document.querySelectorAll('[data-day-button]')],panels=[...document.querySelectorAll('[data-day]')];
  document.getElementById('date-tabs').hidden=false;
  function selectDay(id){tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dayButton===id)));panels.forEach(p=>p.hidden=p.dataset.day!==id);}
@@ -11,31 +9,131 @@
  const hashDay=()=>new URLSearchParams(location.hash.slice(1)).get('day');
  selectDay(tabs.some(b=>b.dataset.dayButton===hashDay())?hashDay():'31');
  window.addEventListener('hashchange',()=>{if(tabs.some(b=>b.dataset.dayButton===hashDay()))selectDay(hashDay());});
- let currentItems=[];
- function calculate(){
-  const small=document.getElementById('nugget-scenario').value==='baseline';
-  const alcohol=document.getElementById('include-alcohol').checked;
-  currentItems=data.items.map(i=>({...i,...amount(i,small,alcohol)}));
-  const subtotal=currentItems.reduce((sum,i)=>sum+i.cents,0),reserve=Math.round(subtotal*.1),total=subtotal+reserve;
-  const low=Math.floor(total/4),extra=total%4;
-  document.querySelectorAll('[data-budget-total]').forEach(n=>n.textContent=euro(total));
-  document.getElementById('family-total').textContent=extra?euro(low)+' – '+euro(low+1):euro(low);
-  document.getElementById('family-detail').textContent=extra?`${extra} ${extra===1?'семейство':'семейства'} × ${euro(low+1)} + ${4-extra} × ${euro(low)}. Всеки евроцент е разпределен.`:`4 равни дяла × ${euro(low)}.`;
-  document.getElementById('budget-subtotal').textContent=euro(subtotal);document.getElementById('budget-reserve').textContent=euro(reserve);
-  document.getElementById('planning-range').textContent=euro(Math.round(total*.85))+' – '+euro(Math.round(total*1.15));
-  for(const category of data.categories){const n=document.querySelector('[data-category-total="'+category+'"]');if(n)n.textContent=euro(currentItems.filter(i=>i.category===category).reduce((s,i)=>s+i.cents,0));}
-  document.getElementById('scenario-explanation').textContent=small?'3.6 kg = 18 планирани + 6 резервни порции. Нужен е план за допълване, ако резервът се използва.':'10.2 kg продукт покриват до 66 заменящи порции × 150 g. Приготвяме на партиди; неизползваното остава във фризера.';
-  document.querySelectorAll('[data-item-id]').forEach(row=>{const i=currentItems.find(x=>x.id===row.dataset.itemId);row.querySelector('[data-item-qty]').textContent=number(i.qty)+' '+i.unit;row.querySelector('[data-item-cost]').textContent=i.cents?euro(i.cents):'Изключено';});
-  filterShopping();
+ const voteSummary=document.getElementById('vote-summary');
+ const ballotForm=document.getElementById('menu-ballot-form');
+ const ballotOptions=document.getElementById('ballot-options');
+ const ballotStatus=document.getElementById('ballot-status');
+ let currentVotes=null;
+
+ function showPendingBudget(){
+  const pending='След одобрение';
+  document.querySelectorAll('[data-budget-total],[data-category-total]').forEach(node=>node.textContent=pending);
+  for(const id of ['family-total','budget-subtotal','budget-reserve']){const node=document.getElementById(id);if(node)node.textContent=pending;}
+  const detail=document.getElementById('family-detail');if(detail)detail.textContent='Ще изчислим равните дялове от новите количества и потвърдените покупки.';
+  const range=document.getElementById('planning-range');if(range)range.textContent=pending;
+  const note=document.getElementById('scenario-explanation');if(note)note.textContent='Пилешките хапки са заместител при три вечери. Максималният работен сценарий е 2.7 kg за 18 порции или 3.6 kg с 6 резервни порции; окончателното количество зависи от избора на всяко дете.';
+  document.querySelectorAll('[data-item-id]').forEach(row=>{
+   const qty=row.querySelector('[data-item-qty]'),cost=row.querySelector('[data-item-cost]');
+   if(qty)qty.textContent='след одобрение';if(cost)cost.textContent='—';
+  });
+  document.querySelectorAll('.shopping-list .unit-rate').forEach(cell=>cell.textContent='—');
+  const download=document.getElementById('download-shopping');if(download){download.disabled=true;download.textContent='CSV след одобрение';}
+  const scenario=document.getElementById('nugget-scenario');if(scenario)scenario.disabled=true;
+  const alcohol=document.getElementById('include-alcohol');if(alcohol)alcohol.disabled=true;
  }
- function filterShopping(){const q=document.getElementById('shopping-search').value.trim().toLocaleLowerCase('bg');let count=0;document.querySelectorAll('[data-item-id]').forEach(row=>{const hit=!q||row.textContent.toLocaleLowerCase('bg').includes(q);row.hidden=!hit;if(hit)count++;});document.getElementById('shopping-empty').hidden=count>0;document.getElementById('shopping-count').textContent=count+' позиции';}
- document.getElementById('nugget-scenario').addEventListener('change',calculate);document.getElementById('include-alcohol').addEventListener('change',calculate);document.getElementById('shopping-search').addEventListener('input',filterShopping);
- document.getElementById('download-shopping').addEventListener('click',()=>{
-  const cell=v=>'"'+String(v).replaceAll('"','""')+'"';
-  const rows=[['Продукт','Количество','Единица','Планова цена за единица EUR','Планова сума EUR','Основание'],...currentItems.map(i=>[i.name,i.qty,i.unit,i.rate,(i.cents/100).toFixed(2),i.basis])];
-  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
-  const link=document.createElement('a');link.href=url;link.download='TROJAN-2027-orientirovachni-pokupki.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+
+ const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
+ function drawVoteBadges(data){
+  const byId=new Map(data.votes.map(v=>[v.id,v]));
+  document.querySelectorAll('[data-open-dish]').forEach(card=>{
+   card.querySelector('.vote-chip')?.remove();
+   const ids=(card.dataset.voteRecipes||card.dataset.openDish.split(':').pop()).split(',').map(x=>x.trim()).filter(Boolean);
+   const matches=ids.map(id=>byId.get(id)).filter(Boolean);
+   const chip=element('span','vote-chip');
+   if(ids.length>1){
+    chip.classList.add('vote-chip-related');
+    chip.textContent='Сродни избори: '+(matches.length?matches.map(v=>`${v.title} · ${v.votes}/${data.householdCount} семейства`).join(' · '):'няма отчетени гласове')+'; комбинацията е редакторско предложение';
+   }else{
+    const vote=matches[0];
+    const label=card.dataset.proposalKind==='idea'?'Непотвърдена идея · ':'Редакторско предложение · ';
+    chip.textContent=vote&&vote.votes?`${label}${vote.votes} от ${data.householdCount} семейства са избрали ${vote.title}`:`${label}няма отчетен избор за това ястие`;
+   }
+   card.append(chip);
+  });
+ }
+
+ function drawVoteSummary(data){
+  if(!voteSummary)return;
+  voteSummary.replaceChildren();
+  const stats=element('div','vote-stats');
+  stats.append(element('strong','',`${data.votingHouseholds} / ${data.householdCount}`),element('span','',`семейства имат обобщен избор · ${data.menuOnlyBallots} меню-редакции`));
+  voteSummary.append(stats);
+  const intro=element('p','vote-denominator',`Едно семейство се брои най-много веднъж за едно ястие. Показваме изборите от потвърдените анкети и записаните меню-редакции; анкета с присъствие „не идва“ не се включва. Общо семейства: ${data.householdCount}.`);
+  voteSummary.append(intro);
+  for(const group of data.groups){
+   const rows=data.votes.filter(v=>v.group===group.id).sort((a,b)=>b.votes-a.votes||a.title.localeCompare(b.title,'bg'));
+   if(!rows.length)continue;
+   const section=element('section','vote-group');section.append(element('h3','',group.title));
+   const list=element('div','vote-list');
+   for(const vote of rows){
+    const row=element('div','vote-row');const label=element('div','vote-row-label');
+    label.append(element('span','',vote.title),element('strong','',`${vote.votes}/${data.householdCount}`));
+    const track=element('span','vote-track');const fill=element('span','vote-fill');fill.style.width=`${data.householdCount?Math.round(vote.votes/data.householdCount*100):0}%`;track.append(fill);
+    row.append(label,track);list.append(row);
+   }
+   section.append(list);voteSummary.append(section);
+  }
+  if(!data.householdCount)voteSummary.append(element('p','helper','Няма активни семейства за гласуване.'));
+  voteSummary.setAttribute('aria-busy','false');
+ }
+
+ function drawBallot(data){
+  const family=document.getElementById('ballot-family'),submit=document.getElementById('ballot-submit');
+  if(!family||!ballotOptions)return;
+  family.replaceChildren();
+  family.add(new Option('Избери семейство…','',true,true));
+  for(let n=1;n<=data.householdCount;n++)family.add(new Option(`Семейство ${n}`,String(n)));
+  ballotOptions.replaceChildren();
+  for(const group of data.groups){
+   const fieldset=element('fieldset','ballot-group');fieldset.dataset.ballotGroup=group.id;
+   fieldset.append(element('legend','',group.title));
+   fieldset.append(element('p','ballot-prompt',`${group.prompt} · до ${group.limit} избора`));
+   const choices=element('div','ballot-choice-grid');
+   for(const option of data.options.filter(row=>row.group===group.id)){
+    const label=element('label','ballot-choice');const input=document.createElement('input');input.type='checkbox';input.name=group.id;input.value=option.id;
+    label.append(input,element('span','',option.title));choices.append(label);
+   }
+   choices.addEventListener('change',event=>{
+    if(event.target instanceof HTMLInputElement&&event.target.checked&&choices.querySelectorAll('input:checked').length>group.limit){
+     event.target.checked=false;
+     if(ballotStatus)ballotStatus.textContent=`Избери до ${group.limit} предложения в „${group.title}“.`;
+    }
+   });
+   fieldset.append(choices);ballotOptions.append(fieldset);
+  }
+  if(submit)submit.disabled=false;
+ }
+
+ async function loadMenuVotes(){
+  if(!voteSummary)return;
+  try{
+   const response=await fetch('/api/v2/menu/votes',{headers:{Accept:'application/json'},cache:'no-store'});
+   const data=await response.json();if(!response.ok)throw new Error(data.message||'Обобщените гласове временно не са достъпни.');
+   currentVotes=data;drawVoteSummary(data);drawBallot(data);drawVoteBadges(data);
+  }catch(error){
+   voteSummary.replaceChildren(element('p','vote-error',error.message||'Обобщените гласове временно не са достъпни.'));
+   voteSummary.setAttribute('aria-busy','false');
+   if(ballotOptions)ballotOptions.replaceChildren(element('p','vote-error','Формата за редакция ще се появи след зареждане на менюто.'));
+  }
+ }
+
+ ballotForm?.addEventListener('submit',async event=>{
+  event.preventDefault();if(!currentVotes)return;
+  const submit=document.getElementById('ballot-submit');submit.disabled=true;ballotStatus.textContent='Записваме общия избор…';
+  const selections={};
+  for(const fieldset of ballotOptions.querySelectorAll('[data-ballot-group]')){
+   selections[fieldset.dataset.ballotGroup]=[...fieldset.querySelectorAll('input:checked')].map(input=>input.value);
+  }
+  try{
+   const response=await fetch('/api/v2/menu/votes/edit',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({familyNumber:Number(document.getElementById('ballot-family').value),pin:document.getElementById('ballot-pin').value,selections})});
+   const data=await response.json();if(!response.ok)throw new Error(data.message||'Не успяхме да запишем избора.');
+   currentVotes=data;drawVoteSummary(data);drawBallot(data);drawVoteBadges(data);document.getElementById('ballot-pin').value='';
+   ballotStatus.textContent='Изборът е записан. На сайта се показват само общите бройки.';
+  }catch(error){ballotStatus.textContent=error.message||'Не успяхме да запишем избора.';}
+  finally{submit.disabled=false;}
  });
+
+ showPendingBudget();
  document.querySelectorAll('[data-print]').forEach(b=>b.addEventListener('click',()=>window.print()));
  let printDetails=[];
  window.addEventListener('beforeprint',()=>{printDetails=[...document.querySelectorAll('details')].map(e=>[e,e.open]);printDetails.forEach(([e])=>e.open=true);});
@@ -48,14 +146,23 @@
   const host=document.getElementById('dialog-content');host.replaceChildren();
   const paragraph=text=>{const p=document.createElement('p');p.textContent=text;host.append(p);};
   paragraph(meal.description);paragraph(meal.portionText||'За 8 възрастни и 6 деца. При избор на хапки те заместват детското основно, вместо да добавят второ пълно хранене.');
-  const heading=document.createElement('h3');heading.textContent='Съставки за тази партида';host.append(heading);
-  const ul=document.createElement('ul');ul.className='recipe-ingredients';
-  meal.ingredients.forEach(i=>{const li=document.createElement('li'),title=document.createElement('span'),qty=document.createElement('strong');title.textContent=i.title;qty.textContent=number(i.quantity)+' '+i.unit;li.append(title,qty);ul.append(li);});host.append(ul);
-  if(meal.nuggetPrimaryChildren)paragraph('Хапки за това хранене: 6 × 150 g = 900 g продукт.');
+  if(meal.portionPending){
+   paragraph('Порциите и количествата още не са потвърдени.');
+   if(meal.ingredients?.length){const heading=document.createElement('h3');heading.textContent='Предложени съставки';host.append(heading);const ul=document.createElement('ul');ul.className='recipe-ingredients';meal.ingredients.forEach(i=>{const li=document.createElement('li');li.textContent=i.title;ul.append(li);});host.append(ul);}
+  }else if(meal.ingredients?.length){
+   const heading=document.createElement('h3');heading.textContent='Съставки за тази партида';host.append(heading);
+   const ul=document.createElement('ul');ul.className='recipe-ingredients';
+   meal.ingredients.forEach(i=>{const li=document.createElement('li'),title=document.createElement('span'),qty=document.createElement('strong');title.textContent=i.title;qty.textContent=number(i.quantity)+' '+i.unit;li.append(title,qty);ul.append(li);});host.append(ul);
+  }else paragraph('Общата трапеза е описана по отделни ястия; точни общи съставки няма.');
+  if(meal.nuggetPrimaryChildren)paragraph('Ако всичките 6 деца изберат хапки на това хранене: до 900 g продукт. Точното количество зависи от индивидуалния избор.');
   paragraph(meal.cookingNote);paragraph('Количествата са ориентир по съществуващите рецептурни карти. Действителният добив, етикетите и размерите на порциите се проверяват при покупката.');
   const evidence=document.createElement('a');evidence.className='solid-btn';evidence.textContent='Виж гласовете и обсъди';evidence.href='/together/#view=why&recipe='+encodeURIComponent(meal.id.split(':').pop());host.append(evidence);
   dialog.showModal();document.getElementById('dialog-close').focus();
  }));
  document.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.hidden=true;const note=document.createElement('p');note.className='helper';note.textContent=img.alt+' · изображението временно не е достъпно';img.insertAdjacentElement('afterend',note);},{once:true}));
- calculate();
+ document.querySelectorAll('.day-part').forEach(part=>{
+  const day=part.closest('[data-day]')?.dataset.day,heading=part.querySelector('h4')?.textContent.trim();
+  if(heading!=='Вечер'||!['31','01','02'].includes(day))part.querySelector('.child-tag')?.remove();
+ });
+ loadMenuVotes();
 })();

@@ -56,6 +56,23 @@ async function sharedResults(db) {
   return projectVotes(rows, new Map([[1,DEFAULT_DEFINITION], ...versions.filter(v=>v.version!==1).map(v=>[v.version,v.definition])]));
 }
 
+// Private source records stay inside the server. Routes may use this narrow
+// projection to publish aggregate menu counts or a household's recipe tallies.
+export async function menuVoteSnapshot(db) {
+  const data = await sharedResults(db);
+  return {
+    families: data.families.map(family => ({
+      id: family.id, title: family.title, confirmed: family.confirmed
+    })),
+    people: data.people.map(person => ({
+      familyId: person.familyId, confirmed: person.confirmed,
+      attendance: person.attendance, selected: person.selected
+    })),
+    recipes: data.recipes,
+    groups: data.groups
+  };
+}
+
 export async function handleCommunity(req,res,path,db,{role,householdId=null,json}) {
   const route=path.split('/').slice(1).join('/');
   if(route==='community') {

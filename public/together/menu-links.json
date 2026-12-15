@@ -1,13 +1,6 @@
 [
   {
     "day": "31",
-    "recipeId": "sandwich",
-    "title": "Сандвичи със сирене",
-    "mealTitle": "Добре дошли на масата",
-    "mealId": "31-snack"
-  },
-  {
-    "day": "31",
     "recipeId": "fruit",
     "title": "Плато със сезонни плодове",
     "mealTitle": "Добре дошли на масата",
@@ -162,13 +155,6 @@
   },
   {
     "day": "02",
-    "recipeId": "sandwich",
-    "title": "Сандвичи със сирене",
-    "mealTitle": "Следобедно хапване · предложение",
-    "mealId": "02-snack-proposed"
-  },
-  {
-    "day": "02",
     "recipeId": "kebapche",
     "title": "Кебапчета на скара",
     "mealTitle": "Още една вечер край скарата",
@@ -201,5 +187,19 @@
     "title": "Палачинки",
     "mealTitle": "Последно кафе, още една палачинка",
     "mealId": "03-breakfast"
+  },
+  {
+    "day": "31",
+    "recipeId": "lyutenitsa",
+    "title": "Питка/хляб с луканка и лютеница",
+    "mealTitle": "Добре дошли на масата",
+    "mealId": "31-snack"
+  },
+  {
+    "day": "02",
+    "recipeId": "pork-neck",
+    "title": "Свински врат на скара",
+    "mealTitle": "Още една вечер край скарата",
+    "mealId": "02-dinner"
   }
 ]

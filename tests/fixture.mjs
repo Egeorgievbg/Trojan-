@@ -14,7 +14,7 @@ export async function isolatedEvent(origin = 'https://example.test') {
   await pg.exec(migration);
   await pg.exec(migration);
   // Apply every additive release migration to the synthetic test database.
-  for (const name of ['002-third-night.sql','003-communications.sql','004-ai-usage.sql','005-community.sql','006-invitation-vault.sql']) {
+  for (const name of ['002-third-night.sql','003-communications.sql','004-ai-usage.sql','005-community.sql','006-invitation-vault.sql','007-menu-ballots.sql']) {
     const step = await read('migrations/' + name);
     await pg.exec(step);
     await pg.exec(step); // All new migrations must be idempotent.
@@ -37,6 +37,8 @@ export async function isolatedEvent(origin = 'https://example.test') {
   process.env.SESSION_SECRET = randomBytes(48).toString('base64url');
   process.env.PUBLIC_BASE_URL = origin;
   process.env.ADMIN_EMAILS = 'organizer@example.test';
+  const menuEditPin = String(1000 + randomBytes(2).readUInt16BE(0) % 9000);
+  process.env.TROJAN_MENU_EDIT_PIN = menuEditPin;
   delete process.env.VERCEL_ENV;
   delete process.env.VERCEL_TARGET_ENV;
   const { default: handler } = await import('../api/index.js');
@@ -50,5 +52,5 @@ export async function isolatedEvent(origin = 'https://example.test') {
       + 'ON CONFLICT (household_id) DO UPDATE SET token_hash = $2, expires_at = $3', [home, hash, expires]);
     return invite;
   }
-  return { pg, handler, organizer, invitation };
+  return { pg, handler, organizer, invitation, menuEditPin };
 }
