@@ -106,8 +106,8 @@
   },
   {
     "day": "01",
-    "recipeId": "cake",
-    "title": "Домашна торта",
+    "recipeId": "cookies",
+    "title": "Домашни сладки",
     "mealTitle": "Следобедно хапване · предложение",
     "mealId": "01-snack-proposed"
   },
@@ -155,8 +155,8 @@
   },
   {
     "day": "02",
-    "recipeId": "kebapche",
-    "title": "Кебапчета на скара",
+    "recipeId": "kyufte",
+    "title": "Кюфтета на скара",
     "mealTitle": "Още една вечер край скарата",
     "mealId": "02-dinner"
   },
@@ -201,5 +201,12 @@
     "title": "Свински врат на скара",
     "mealTitle": "Още една вечер край скарата",
     "mealId": "02-dinner"
+  },
+  {
+    "day": "01",
+    "recipeId": "eggs",
+    "title": "Яйца за закуска",
+    "mealTitle": "Бавна сутрин с палачинки",
+    "mealId": "01-breakfast"
   }
 ]
