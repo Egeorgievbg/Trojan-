@@ -16,9 +16,11 @@ try{
  ctx=await chromium.launchPersistentContext(profile,{headless:true,args:['--no-sandbox'],viewport:{width:390,height:844},reducedMotion:'reduce'});
  const page=ctx.pages()[0];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
  const origin='http://127.0.0.1:'+server.address().port;
- await page.route('**/api/v2/menu/votes',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({householdCount:4,votingHouseholds:4,menuOnlyBallots:0,groups:[{id:'dinner',title:'Основни ястия',prompt:'Избери предложения',limit:3}],options:[],votes:[{id:'kyufte',group:'dinner',title:'Кюфтета',votes:3}]})}));
+ await page.route('**/api/v2/menu/votes',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({householdCount:4,votingHouseholds:4,menuOnlyBallots:0,groups:[{id:'breakfast',title:'Закуски',prompt:'Избери предложения',limit:3},{id:'dinner',title:'Основни ястия',prompt:'Избери предложения',limit:3}],options:[],votes:[{id:'cheese-banitsa',group:'breakfast',title:'Баница със сирене',votes:4},{id:'pancakes',group:'breakfast',title:'Палачинки',votes:4},{id:'chicken-skewers',group:'dinner',title:'Пилешки шишчета',votes:3},{id:'kyufte',group:'dinner',title:'Кюфтета',votes:3},{id:'kebapche',group:'dinner',title:'Кебапчета',votes:3},{id:'pork-neck',group:'dinner',title:'Свински врат',votes:3},{id:'grilled-veg',group:'dinner',title:'Печени зеленчуци',votes:4}]})}));
  await page.goto(origin+'/menu/',{waitUntil:'networkidle'});
  assert.match(await page.locator('#vote-summary').innerText(),/3\/4/);
+ assert.match(await page.locator('[data-open-dish="02-breakfast:cheese-banitsa"] .vote-chip').textContent(),/4 от 4/);
+ assert.match(await page.locator('[data-open-dish="01-breakfast:pancakes"] .vote-chip').textContent(),/4 от 4/);
  for(const day of ['31','01','02','03']){
   await page.locator('[data-day-button="'+day+'"]').click();
   const panel=page.locator('.day-panel[data-day="'+day+'"]');assert.ok(await panel.isVisible());
@@ -28,9 +30,14 @@ try{
  await page.locator('[data-day-button="01"]').click();
  await page.locator('[data-day="01"] .dish-card').first().click();assert.ok(await page.locator('dialog').isVisible());
  assert.match(await page.locator('#dialog-title').innerText(),/Палачинки/);await page.keyboard.press('Escape');assert.equal(await page.locator('dialog').isVisible(),false);
- assert.equal(await page.locator('#shopping-items .shopping-item').count(),0);
- assert.match(await page.locator('#shopping').innerText(),/Сумата и семейният дял са изтеглени/);
- assert.match(await page.locator('#shopping').innerText(),/14.*8.*6/);
+ assert.equal(await page.locator('#shopping-items .shopping-item').count(),46);
+ assert.equal(await page.locator('#alcohol-shopping-items .shopping-item').count(),3);
+ const shoppingText=await page.locator('#shopping').innerText();
+ assert.match(shoppingText,/243,40/);assert.match(shoppingText,/60,85/);
+ assert.match(shoppingText,/14.*8.*6/);assert.match(shoppingText,/не са гарантирани/);
+ assert.match(await page.locator('#nugget-scenario').innerText(),/заместват детската порция/);
+ const porkCard=page.locator('#shopping-items .shopping-item').filter({has:page.getByRole('heading',{name:'Свински врат на скара',exact:true})});
+ const porkText=await porkCard.innerText();assert.match(porkText,/BILLA Card/);assert.ok(porkText.includes('без карта 8,65 €/кг'));
  assert.doesNotMatch(await page.locator('#shopping').innerText(),/97,28|24,32/);
  for(const width of [390,1440]){
   await page.setViewportSize({width,height:width===390?844:900});await page.evaluate(()=>scrollTo(0,0));

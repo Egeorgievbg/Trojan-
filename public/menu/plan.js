@@ -45,11 +45,12 @@
   const box=element('div','shopping-amount');box.append(element('small','',label),element('strong','',value));parent.append(box);
  }
  function drawShoppingItems(){
-  const host=document.getElementById('shopping-items');if(!host)return;
-  host.replaceChildren();
+  const host=document.getElementById('shopping-items'),alcoholHost=document.getElementById('alcohol-shopping-items');if(!host)return;
+  host.replaceChildren();if(alcoholHost)alcoholHost.replaceChildren();
   for(const item of data.items||[]){
    const card=element('article','shopping-item');
    const head=element('div','shopping-item-head');head.append(element('h4','',item.name),element('strong','shopping-price',formatMoney(item.priceCents)));
+   const category=element('small','shopping-category',item.category);
    const amounts=element('div','shopping-amounts');
    appendAmount(amounts,'За рецептите',needText(item));
    appendAmount(amounts,'Купуваме',purchaseText(item));
@@ -59,7 +60,8 @@
    else source.append(document.createTextNode(`Планова цена · референтен каталог, без активна оферта · проверено ${item.checkedAt}. `));
    if(item.url){const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=`${item.page||'Отвори брошурата'} · оригинална страница ↗`;source.append(link);}
    const note=element('p','shopping-note',item.conditions||'');
-   card.append(head,amounts,source,note);host.append(card);
+   card.append(category,head,amounts,source,note);
+   const target=item.category==='Алкохол по избор'&&alcoholHost?alcoholHost:host;target.append(card);
   }
  }
  function drawPendingLists(){
@@ -78,13 +80,17 @@
   host.append(head,body,note,link);
  }
  function renderBudget(){
-  const budget=data.budget;if(!budget||budget.status!=='partial')return;
+  const budget=data.budget;if(!budget||budget.status!=='estimated')return;
   const set=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=value;};
+  set('budget-food',formatMoney(budget.foodSubtotalCents));
+  set('budget-drinks',formatMoney(budget.drinkSubtotalCents));
+  set('budget-supplies',formatMoney(budget.supplySubtotalCents));
+  set('budget-alcohol',formatMoney(budget.optionalAlcoholCents));
   set('budget-subtotal',formatMoney(budget.subtotalCents));
   set('budget-reserve',formatMoney(budget.reserveCents));
   set('budget-total',formatMoney(budget.totalCents));
   set('family-total',`${formatMoney(budget.familyShareCents)} / семейство`);
-  set('family-detail',`Ориентирът е за 4 семейства · 8 възрастни и 6 деца. Сумата не включва непотвърдените рецепти, напитки, алкохол, консумативи и детските хапки.`);
+  set('family-detail',`План за ${budget.guests} гости · ${budget.adults} възрастни и ${budget.children} деца · ${budget.menuSlots} общи сервирания + ${budget.afternoonSnackIdeas} следобедни закуски. Основната сума включва храна, безалкохолни напитки, консумативи и резерв; алкохолът и пилешките хапки са отделни опции.`);
   drawShoppingItems();drawNuggetScenario();drawPendingLists();
  }
 
@@ -101,7 +107,7 @@
     chip.textContent='Сродни избори: '+(matches.length?matches.map(v=>`${v.title} · ${v.votes}/${data.householdCount} семейства`).join(' · '):'няма отчетени гласове')+'; комбинацията е редакторско предложение';
    }else{
     const vote=matches[0];
-    const label=card.dataset.proposalKind==='idea'?'Непотвърдена идея · ':'Редакторско предложение · ';
+    const label=card.dataset.proposalKind==='idea'?'Непотвърдена идея · ':vote&&vote.votes?'Гласуван избор · ':'Редакторско предложение · ';
     chip.textContent=vote&&vote.votes?`${label}${vote.votes} от ${data.householdCount} семейства са избрали ${vote.title}`:`${label}няма отчетен избор за това ястие`;
    }
    card.append(chip);
