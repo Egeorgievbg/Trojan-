@@ -28,16 +28,10 @@ try{
  await page.locator('[data-day-button="01"]').click();
  await page.locator('[data-day="01"] .dish-card').first().click();assert.ok(await page.locator('dialog').isVisible());
  assert.match(await page.locator('#dialog-title').innerText(),/Палачинки/);await page.keyboard.press('Escape');assert.equal(await page.locator('dialog').isVisible(),false);
- assert.equal(await page.locator('#shopping-items .shopping-item').count(),26);
- assert.match(await page.locator('#budget-subtotal').innerText(),/88,43/);
- assert.match(await page.locator('#budget-reserve').innerText(),/8,85/);
- assert.match(await page.locator('#budget-total').innerText(),/97,28/);
- assert.match(await page.locator('#family-total').innerText(),/24,32/);
- assert.equal(await page.locator('#budget-pending-dishes .pending-card').count(),7);
- assert.match(await page.locator('#nugget-scenario').innerText(),/8,37/);
- assert.match(await page.locator('#shopping-items .shopping-item').filter({hasText:'Свински врат на скара'}).innerText(),/BILLA Card/);
- const download=page.waitForEvent('download');await page.locator('#download-shopping').click();
- assert.equal((await download).suggestedFilename(),'budget-estimate.csv');
+ assert.equal(await page.locator('#shopping-items .shopping-item').count(),0);
+ assert.match(await page.locator('#shopping').innerText(),/Скрихме сумата и семейния дял/);
+ assert.match(await page.locator('#shopping').innerText(),/14.*100/);
+ assert.doesNotMatch(await page.locator('#shopping').innerText(),/97,28|24,32/);
  for(const width of [390,1440]){
   await page.setViewportSize({width,height:width===390?844:900});await page.evaluate(()=>scrollTo(0,0));
   for(let y=0;y<await page.evaluate(()=>document.documentElement.scrollHeight);y+=800)await page.evaluate(y=>scrollTo(0,y),y);

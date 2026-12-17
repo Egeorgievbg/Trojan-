@@ -42,7 +42,7 @@ function render(reset=false){
  }
  const query=$('q').value.trim().toLocaleLowerCase('bg');
  const visible=rows.flatMap(row=>row.offers).filter(offer=>(!$('shop').selectedIndex||offer.shop===$('shop').value)&&offer.query.includes(query));
- $('tot').innerHTML=`<div class="fig"><div>${label}<strong>${visible.length} офертни продукта</strong><small>Показваме цена, срок, магазин и условия от брошурата.</small></div><div>Списък за пазаруване<strong>Частичен</strong><small>Само потвърдените рецептурни количества са включени.</small></div><div>Новогодишни цени<strong>Непотвърдени</strong><small>Седмичните оферти изтичат преди събирането.</small></div></div><div id="msg">Тази страница сравнява брошурни оферти. Отвори <a href="/menu/#shopping">частичния списък и бюджета</a> за реалните опаковки и семейния дял.</div>`;
+ $('tot').innerHTML=`<div class="fig"><div>${label}<strong>${visible.length} офертни продукта</strong><small>Показваме цена, срок, магазин и условия от брошурата.</small></div><div>Списък за пазаруване<strong>Преизчислява се</strong><small>Предишният ориентир е оттеглен до сверяване на гостите и порциите.</small></div><div>Новогодишни цени<strong>Непотвърдени</strong><small>Седмичните оферти изтичат преди събирането.</small></div></div><div id="msg">Тази страница сравнява брошурни оферти. <a href="/menu/#shopping">Списъкът за покупки и бюджетът се преизчисляват.</a></div>`;
  $('status').textContent=`${visible.length} продукта с видима оферта · ${label}. До цената са посочени периодът, магазинът и условията.`;
  $('list').innerHTML=visible.map(offer=>offer.html).join('')||'<p>Няма сравнима оферта за избраните филтри.</p>';
 }
