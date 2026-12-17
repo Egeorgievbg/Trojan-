@@ -15,21 +15,77 @@
  const ballotStatus=document.getElementById('ballot-status');
  let currentVotes=null;
 
- function showPendingBudget(){
-  const pending='След одобрение';
-  document.querySelectorAll('[data-budget-total],[data-category-total]').forEach(node=>node.textContent=pending);
-  for(const id of ['family-total','budget-subtotal','budget-reserve']){const node=document.getElementById(id);if(node)node.textContent=pending;}
-  const detail=document.getElementById('family-detail');if(detail)detail.textContent='Ще изчислим равните дялове от новите количества и потвърдените покупки.';
-  const range=document.getElementById('planning-range');if(range)range.textContent=pending;
-  const note=document.getElementById('scenario-explanation');if(note)note.textContent='Пилешките хапки са заместител при три вечери. Максималният работен сценарий е 2.7 kg за 18 порции или 3.6 kg с 6 резервни порции; окончателното количество зависи от избора на всяко дете.';
-  document.querySelectorAll('[data-item-id]').forEach(row=>{
-   const qty=row.querySelector('[data-item-qty]'),cost=row.querySelector('[data-item-cost]');
-   if(qty)qty.textContent='след одобрение';if(cost)cost.textContent='—';
-  });
-  document.querySelectorAll('.shopping-list .unit-rate').forEach(cell=>cell.textContent='—');
-  const download=document.getElementById('download-shopping');if(download){download.disabled=true;download.textContent='CSV след одобрение';}
-  const scenario=document.getElementById('nugget-scenario');if(scenario)scenario.disabled=true;
-  const alcohol=document.getElementById('include-alcohol');if(alcohol)alcohol.disabled=true;
+ function formatMoney(cents){return new Intl.NumberFormat('bg-BG',{style:'currency',currency:'EUR'}).format(cents/100);}
+ function qtyText(value,unit){
+  if(value===null||value===undefined)return 'не е изчислено';
+  const amount=Number(value);
+  if(unit==='g')return amount>=1000?`${number(amount/1000)} kg`:`${number(amount)} g`;
+  if(unit==='ml')return amount>=1000?`${number(amount/1000)} l`:`${number(amount)} ml`;
+  if(unit==='kg')return amount<1?`${number(amount*1000)} g`:`${number(amount)} kg`;
+  if(unit==='l')return amount<1?`${number(amount*1000)} ml`:`${number(amount)} l`;
+  if(unit==='бр.'||unit==='бр')return `${number(amount)} бр.`;
+  return `${number(amount)} ${unit||''}`.trim();
+ }
+ function purchaseText(item){
+  if(item.packageCount&&item.packageSize){
+   return `${item.packageCount} × ${qtyText(item.packageSize,item.purchaseUnit)} = ${qtyText(item.purchaseQuantity,item.purchaseUnit)}${item.priceType==='plan'?' · ориентировъчни опаковки':''}`;
+  }
+  return `${qtyText(item.purchaseQuantity,item.purchaseUnit)} · насипно / по мярка`;
+ }
+ function needText(item){
+  if(item.requiredUnit==='бр'||item.requiredUnit==='бр.')return `${Math.ceil(item.requiredQuantity)} бр. (рецептурно ${number(item.requiredQuantity)} бр.)`;
+  return qtyText(item.requiredQuantity,item.requiredUnit);
+ }
+ function remainingText(item){
+  if(item.remainingQuantity===null)return 'Неизвестно · проверете отцеденото тегло на етикета';
+  if(item.remainingQuantity===0)return 'няма';
+  return qtyText(item.remainingQuantity,item.purchaseUnit);
+ }
+ function appendAmount(parent,label,value){
+  const box=element('div','shopping-amount');box.append(element('small','',label),element('strong','',value));parent.append(box);
+ }
+ function drawShoppingItems(){
+  const host=document.getElementById('shopping-items');if(!host)return;
+  host.replaceChildren();
+  for(const item of data.items||[]){
+   const card=element('article','shopping-item');
+   const head=element('div','shopping-item-head');head.append(element('h4','',item.name),element('strong','shopping-price',formatMoney(item.priceCents)));
+   const amounts=element('div','shopping-amounts');
+   appendAmount(amounts,'За рецептите',needText(item));
+   appendAmount(amounts,'Купуваме',purchaseText(item));
+   appendAmount(amounts,'Ще остане',remainingText(item));
+   const source=element('p','shopping-source');
+   if(item.priceType==='offer')source.append(document.createTextNode(`${item.store} · проверено ${item.checkedAt} · валидна ${item.validity}. `));
+   else source.append(document.createTextNode(`Планова цена · референтен каталог, без активна оферта · проверено ${item.checkedAt}. `));
+   if(item.url){const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=`${item.page||'Отвори брошурата'} · оригинална страница ↗`;source.append(link);}
+   const note=element('p','shopping-note',item.conditions||'');
+   card.append(head,amounts,source,note);host.append(card);
+  }
+ }
+ function drawPendingLists(){
+  const dishesHost=document.getElementById('budget-pending-dishes');
+  if(dishesHost){dishesHost.replaceChildren();for(const id of data.budget.pendingDishIds||[]){const dish=data.dishes.find(item=>item.id===id);if(!dish)continue;const card=element('article','pending-card');card.append(element('h4','',dish.title),element('p','',dish.portionText||'Рецептурата и количествата не са уточнени; не са включени в частичната сума.'));dishesHost.append(card);}}
+  const categoriesHost=document.getElementById('budget-pending-categories');
+  if(categoriesHost){categoriesHost.replaceChildren();for(const item of data.pendingSections||[]){const card=element('article','pending-card');card.append(element('h4','',item.category),element('p','',item.note));categoriesHost.append(card);}}
+ }
+ function drawNuggetScenario(){
+  const host=document.getElementById('nugget-scenario');if(!host)return;
+  host.replaceChildren();const scenario=(data.scenarios||[])[0];if(!scenario)return;
+  const head=element('div','scenario-head');head.append(element('h4','',scenario.title),element('strong','',`${formatMoney(scenario.priceCents)} максимум`));
+  const body=element('p','',`0–${number(scenario.maximumKg)} kg според индивидуалния избор. Максимумът е ${scenario.packageCount} × ${number(scenario.packageSizeKg)} kg от ${scenario.store}; не е включен в базовата сума. Офертата е валидна до ${scenario.validity}.`);
+  const note=element('p','shopping-note',scenario.note);
+  const link=document.createElement('a');link.href=scenario.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=`${scenario.page} · оригинална брошура ↗`;
+  host.append(head,body,note,link);
+ }
+ function renderBudget(){
+  const budget=data.budget;if(!budget||budget.status!=='partial')return;
+  const set=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=value;};
+  set('budget-subtotal',formatMoney(budget.subtotalCents));
+  set('budget-reserve',formatMoney(budget.reserveCents));
+  set('budget-total',formatMoney(budget.totalCents));
+  set('family-total',`${formatMoney(budget.familyShareCents)} / семейство`);
+  set('family-detail',`Ориентирът е за 4 семейства · 8 възрастни и 6 деца. Сумата не включва непотвърдените рецепти, напитки, алкохол, консумативи и детските хапки.`);
+  drawShoppingItems();drawNuggetScenario();drawPendingLists();
  }
 
  const element=(tag,className,text)=>{const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;};
@@ -133,7 +189,7 @@
   finally{submit.disabled=false;}
  });
 
- showPendingBudget();
+ renderBudget();
  document.querySelectorAll('[data-print]').forEach(b=>b.addEventListener('click',()=>window.print()));
  let printDetails=[];
  window.addEventListener('beforeprint',()=>{printDetails=[...document.querySelectorAll('details')].map(e=>[e,e.open]);printDetails.forEach(([e])=>e.open=true);});

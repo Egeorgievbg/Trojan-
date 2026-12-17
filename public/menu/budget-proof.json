@@ -1,6 +1,45 @@
 {
-  "approvalStatus": "pending",
-  "note": "No total or family shares before menu approval.",
-  "totalCents": null,
-  "familySharesCents": []
+  "approvalStatus": "approved",
+  "scope": "Одобрено за планиране; непотвърдените рецептури и порции остават извън частичния списък.",
+  "checkedAt": "17.12.2026",
+  "guests": 14,
+  "adults": 8,
+  "children": 6,
+  "households": 4,
+  "menuSlots": 9,
+  "afternoonSnackIdeas": 2,
+  "dishCards": 30,
+  "knownIngredientCount": 26,
+  "countedIngredientLines": 65,
+  "pendingDishCount": 7,
+  "pendingDishIds": [
+    "31-dinner:fortune-banitsa",
+    "01-snack-proposed:fruit",
+    "01-snack-proposed:cookies",
+    "02-snack-proposed:yogurt-fruit",
+    "02-dinner:kyufte",
+    "31-snack:lyutenitsa",
+    "01-breakfast:eggs"
+  ],
+  "subtotalCents": 8843,
+  "reservePercent": 10,
+  "reserveCents": 885,
+  "totalCents": 9728,
+  "familySharesCents": [
+    2432,
+    2432,
+    2432,
+    2432
+  ],
+  "partial": true,
+  "includesOnlyKnownFoodIngredients": true,
+  "scenarioExcluded": "Пилешки хапки 0–2,7 kg; зависят от индивидуалния избор.",
+  "pendingCategories": [
+    "Напитки",
+    "Алкохол по избор",
+    "Консумативи и подправки"
+  ],
+  "noContributionsDeducted": true,
+  "priceValidityNote": "Седмичните оферти са валидни само за показаните дати и не са новогодишни цени.",
+  "source": "Публичният каталог с офертни връзки TROJAN 2027; всяка оферта води към брошурата и страницата."
 }
