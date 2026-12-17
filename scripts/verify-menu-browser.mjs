@@ -29,8 +29,8 @@ try{
  await page.locator('[data-day="01"] .dish-card').first().click();assert.ok(await page.locator('dialog').isVisible());
  assert.match(await page.locator('#dialog-title').innerText(),/Палачинки/);await page.keyboard.press('Escape');assert.equal(await page.locator('dialog').isVisible(),false);
  assert.equal(await page.locator('#shopping-items .shopping-item').count(),0);
- assert.match(await page.locator('#shopping').innerText(),/Скрихме сумата и семейния дял/);
- assert.match(await page.locator('#shopping').innerText(),/14.*100/);
+ assert.match(await page.locator('#shopping').innerText(),/Сумата и семейният дял са изтеглени/);
+ assert.match(await page.locator('#shopping').innerText(),/14.*8.*6/);
  assert.doesNotMatch(await page.locator('#shopping').innerText(),/97,28|24,32/);
  for(const width of [390,1440]){
   await page.setViewportSize({width,height:width===390?844:900});await page.evaluate(()=>scrollTo(0,0));

@@ -2,8 +2,6 @@
   "approvalStatus": "approved",
   "budgetStatus": "recalculating",
   "checkedAt": "2026-12-17",
-  "currentHeadcountInPlan": 14,
-  "reportedHeadcountToConfirm": 100,
   "previousEstimateStatus": "withdrawn",
   "previousEstimateReason": "Предишната сума обхващаше само част от рецептите за старата база от 14 гости; не е общ бюджет.",
   "totalCents": null,
@@ -11,10 +9,16 @@
   "menuSlots": 9,
   "pendingDishCount": 7,
   "pendingCategories": [
-    "Брой гости и възрастово разпределение",
+    "Присъствие по хранения",
+    "Порции и рецептурни количества",
     "Напитки",
     "Алкохол по избор",
     "Консумативи и подправки"
   ],
-  "noContributionsDeducted": true
+  "noContributionsDeducted": true,
+  "guestCount": 14,
+  "guestCountSource": "Потвърдено от организатора",
+  "adultCount": 8,
+  "childCount": 6,
+  "previousEstimateGuests": 14
 }

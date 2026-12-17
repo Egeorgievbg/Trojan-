@@ -27,10 +27,10 @@ test('live menu has nine shared meal slots, vote links, and withdrawn draft budg
  assert.equal((html.match(/class="dish-card"/g)||[]).length,30);
  assert.match(html,/href="\/#survey"/);assert.doesNotMatch(html,/trojan-event-os-demo|submitted_revision|family-evgeni|_vercel_share/);
  assert.equal(data.dishes.length,30);assert.equal(data.meals.length,9);assert.equal(data.approvalStatus,'approved');
- assert.equal(data.budget.status,'recalculating');assert.equal(data.budget.guests,null);assert.deepEqual(data.items,[]);
+ assert.equal(data.budget.status,'recalculating');assert.equal(data.budget.guests,14);assert.equal(data.budget.adults,8);assert.equal(data.budget.children,6);assert.deepEqual(data.items,[]);
  assert.match(html,/9 планирани общи сервирания — включително посрещането на 31 декември — \+ 2 идеи за следобедна закуска/);
  assert.match(html,/Питка\/хляб с луканка и лютеница/);assert.doesNotMatch(html,/Сандвичи със сирене/);
- assert.match(html,/брой гости се потвърждава/);assert.match(html,/Предишната сметка не беше общ бюджет/);
+ assert.match(html,/<strong>14<\/strong><span>гости · 8 възрастни, 6 деца/);assert.match(html,/Предишната сметка не беше общ бюджет/);
  assert.doesNotMatch(html,/97,28|24,32/);
  const pendingDishes=data.dishes.filter(dish=>dish.portionPending);assert.equal(pendingDishes.length,7);
  for(const dish of pendingDishes)for(const ingredient of dish.ingredients)assert.equal(Object.hasOwn(ingredient,'quantity'),false);
@@ -45,10 +45,10 @@ test('live menu has nine shared meal slots, vote links, and withdrawn draft budg
 test('budget proof and CSV no longer present the partial estimate as purchase-ready',async()=>{
  const {data,html}=await readPlan();
  const proof=JSON.parse(await readFile(new URL('public/menu/budget-proof.json',root),'utf8'));
- assert.equal(proof.budgetStatus,'recalculating');assert.equal(proof.totalCents,null);assert.deepEqual(proof.familySharesCents,[]);
+ assert.equal(proof.budgetStatus,'recalculating');assert.equal(proof.guestCount,14);assert.equal(proof.adultCount,8);assert.equal(proof.childCount,6);assert.equal(proof.previousEstimateGuests,14);assert.equal(proof.totalCents,null);assert.deepEqual(proof.familySharesCents,[]);
  assert.equal(data.budget.totalCents,null);assert.equal(data.budget.subtotalCents,null);assert.deepEqual(data.budget.familySharesCents,[]);
  const csv=(await readFile(new URL('public/menu/budget-estimate.csv',root),'utf8')).replace(/^\uFEFF/,'');
- assert.match(csv,/Преизчислява се/);assert.match(csv,/не я използвай за покупка/i);
+ assert.match(csv,/Преизчислява се/);assert.match(csv,/Не използвай предишния CSV за покупка/i);assert.match(csv,/14 гости/);
  assert.doesNotMatch(csv,/Цена EUR|https:\/\/|\b\d+[.,]\d{2}\b/);
  assert.doesNotMatch(html,/97,28|24,32/);assert.match(html,/budget-recalculation/);assert.match(html,/offers\.html#flyers/);
 });
@@ -58,5 +58,5 @@ test('brochure page keeps current offers and links while budget is recalculated'
  assert.match(page,/Списъкът за покупки и бюджетът се преизчисляват/);
  assert.match(page,/id="flyers"/);assert.match(page,/Kaufland|Lidl|METRO|BILLA/);
  assert.match(script,/function visibleInMode/);assert.match(script,/product\.slice\(6\)\.filter/);
- assert.match(script,/Преизчислява се/);
+ assert.match(script,/Преизчислява се/);assert.match(script,/14 гости/);
 });
